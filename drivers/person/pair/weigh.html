@@ -1,0 +1,312 @@
+<style>
+  .mbs { font-size: 15px; line-height: 1.45; --hl: var(--homey-color-highlight, #00a3e0); }
+  .mbs .row { display: flex; gap: 10px; }
+  .mbs .row > * { flex: 1; min-width: 0; }
+  .mbs .status { margin: 1em 0; padding: 0.9em; border-radius: 10px; background: rgba(0,0,0,0.05); }
+  .mbs .muted { opacity: 0.7; font-size: 0.9em; }
+  .mbs .error { background: rgba(220, 40, 40, 0.1); }
+  .mbs fieldset { min-width: 0; max-width: 100%; }
+  .mbs select.homey-form-select, .mbs input.homey-form-input { width: 100%; max-width: 100%; box-sizing: border-box; }
+
+  /* weight options */
+  .mbs .opt { display: flex; align-items: center; gap: 10px; padding: 12px; margin: 8px 0; border-radius: 12px;
+    border: 2px solid rgba(0,0,0,0.12); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mbs .opt.selected { border-color: var(--hl); background: rgba(0, 163, 224, 0.08); }
+  .mbs .opt .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.35); flex: none; box-sizing: border-box; }
+  .mbs .opt.selected .dot { border: 6px solid var(--hl); }
+  .mbs .opt .main { flex: 1; min-width: 0; }
+  .mbs .opt .w { font-weight: 600; font-size: 1.1em; }
+  .mbs .sub { margin: -2px 0 8px 40px; }
+  .mbs .spinner { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: mbs-spin 0.8s linear infinite; }
+  @keyframes mbs-spin { to { transform: rotate(360deg); } }
+
+  /* activity cards */
+  .mbs .acts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .mbs .act { border: 2px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 8px 2px 6px; text-align: center;
+    cursor: pointer; color: #555; -webkit-tap-highlight-color: transparent; }
+  .mbs .act svg { width: 26px; height: 26px; display: block; margin: 0 auto 4px; }
+  .mbs .act span { font-size: 11px; line-height: 1.15; display: block; }
+  .mbs .act.selected { border-color: var(--hl); background: rgba(0, 163, 224, 0.1); color: var(--hl); font-weight: 600; }
+  .mbs .act-hint { margin-top: 6px; min-height: 1.2em; }
+
+  /* icons */
+  .mbs .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-top: 6px; }
+  .mbs .icon { position: relative; border-radius: 12px; border: 2px solid rgba(0,0,0,0.12); padding: 8px 4px 6px;
+    cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
+  .mbs .icon .pic { width: 44px; height: 44px; margin: 0 auto; color: #555; }
+  .mbs .icon .pic svg { width: 100%; height: 100%; display: block; }
+  .mbs .icon .pic svg [fill]:not([fill="none"]) { fill: currentColor; }
+  .mbs .icon .pic svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
+  .mbs .icon .lbl { font-size: 11px; line-height: 1.2; margin-top: 4px; opacity: 0.75; }
+  .mbs .icon.selected { border-color: var(--hl); background: rgba(0, 163, 224, 0.12); }
+  .mbs .icon.selected .pic { color: var(--hl); }
+  .mbs .icon.selected .lbl { opacity: 1; font-weight: 600; }
+  .mbs .icon .check { display: none; position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--hl); color: #fff; font-size: 14px; line-height: 22px; font-weight: 700; }
+  .mbs .icon.selected .check { display: block; }
+  .mbs .chosen { margin-top: 8px; font-weight: 600; }
+
+  .mbs .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1em; }
+  .mbs [hidden] { display: none !important; }
+</style>
+
+<div class="mbs" id="noScale" hidden>
+  <div class="status">
+    <b data-i18n="pair.need_scale_title"></b>
+    <p data-i18n="pair.need_scale"></p>
+  </div>
+  <div class="buttons">
+    <button class="homey-button-primary-full" id="close" data-i18n="pair.close"></button>
+  </div>
+</div>
+
+<div class="mbs" id="wizard">
+  <fieldset class="homey-form-fieldset">
+    <div class="homey-form-group">
+      <label class="homey-form-label" for="name" data-i18n="pair.name"></label>
+      <input class="homey-form-input" id="name" type="text" data-i18n-placeholder="pair.name_placeholder" />
+    </div>
+    <div class="row">
+      <div class="homey-form-group">
+        <label class="homey-form-label" for="height" data-i18n="pair.height"></label>
+        <input class="homey-form-input" id="height" type="number" min="100" max="230" value="180" />
+      </div>
+      <div class="homey-form-group">
+        <label class="homey-form-label" for="sex" data-i18n="pair.sex"></label>
+        <select class="homey-form-select" id="sex">
+          <option value="male" data-i18n="pair.male"></option>
+          <option value="female" data-i18n="pair.female"></option>
+        </select>
+      </div>
+    </div>
+    <div class="homey-form-group">
+      <label class="homey-form-label" for="birthdate" data-i18n="pair.birthdate"></label>
+      <input class="homey-form-input" id="birthdate" type="date" value="1985-01-01" />
+    </div>
+    <div class="homey-form-group">
+      <label class="homey-form-label" data-i18n="pair.activity"></label>
+      <div class="acts" id="acts">
+        <div class="act" data-id="sedentary" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5V11"/><path d="M3 11.5a1.5 1.5 0 0 1 3 0V14h12v-2.5a1.5 1.5 0 0 1 3 0V17H3z"/><path d="M5 17v2M19 17v2"/></svg><span data-i18n="pair.act_sedentary"></span></div>
+        <div class="act" data-id="light" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5V8.5l3.5 1.2 2-3.2 3 1.5L14 13l5.2 1.6a1.6 1.6 0 0 1 1.1 1.6v.3H4z"/><path d="M4 16.5v2h16.3v-2"/><path d="M9.5 10.5l1.6.7M11 8.2l1.6.8"/></svg><span data-i18n="pair.act_light"></span></div>
+        <div class="act selected" data-id="moderate" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="15.5" r="3.5"/><circle cx="18" cy="15.5" r="3.5"/><path d="M6 15.5l4-7h5.5l2.5 7"/><path d="M10 8.5l2.5 7h-6.5"/><path d="M9 6.5h3M15.5 8.5l-.8-2.5h2"/></svg><span data-i18n="pair.act_moderate"></span></div>
+        <div class="act" data-id="active" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8v8M17.5 8v8"/><path d="M3.5 10v4M20.5 10v4"/><path d="M6.5 12h11"/></svg><span data-i18n="pair.act_active"></span></div>
+        <div class="act" data-id="very_active" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-6.5-4-8.5-.3 2.3-1.3 3.8-2.6 4.5C10.7 8.7 9.8 5.6 10.2 3 7.5 5.5 6 9.4 6 15a6 6 0 0 0 6 6z"/><path d="M12 21a2.6 2.6 0 0 1-2.6-2.6c0-1.7 1.5-2.8 2.6-4.4 1.1 1.6 2.6 2.7 2.6 4.4A2.6 2.6 0 0 1 12 21z"/></svg><span data-i18n="pair.act_very_active"></span></div>
+      </div>
+      <div class="muted act-hint" id="actHint"></div>
+    </div>
+  </fieldset>
+
+  <fieldset class="homey-form-fieldset" id="iconGroup" hidden>
+    <legend class="homey-form-legend" data-i18n="pair.icon"></legend>
+    <div class="icons" id="icons"></div>
+    <div class="chosen" id="iconChosen"></div>
+  </fieldset>
+
+  <fieldset class="homey-form-fieldset">
+    <legend class="homey-form-legend" data-i18n="pair.which_weighing"></legend>
+    <div class="muted" data-i18n="pair.which_weighing_hint"></div>
+
+    <div id="unknownList"></div>
+
+    <div class="opt" id="optScale" data-mode="scale">
+      <span class="dot"></span>
+      <div class="main">
+        <div data-i18n="pair.weigh_now"></div>
+        <div class="muted" id="scaleState" data-i18n="pair.weigh_now_hint"></div>
+      </div>
+    </div>
+
+    <div class="opt" id="optManual" data-mode="manual">
+      <span class="dot"></span>
+      <div class="main" data-i18n="pair.manual_weight"></div>
+    </div>
+    <div class="homey-form-group sub" id="manualBox" hidden>
+      <input class="homey-form-input" id="approx" type="number" min="20" max="250" step="0.1" inputmode="decimal" data-i18n-placeholder="pair.approx_placeholder" />
+    </div>
+  </fieldset>
+
+  <div class="status error" id="error" hidden></div>
+
+  <div class="buttons">
+    <button class="homey-button-primary-full" id="add" data-i18n="pair.add"></button>
+  </div>
+</div>
+
+<script type="application/javascript">
+  // Report errors in this view to the app log (they would otherwise be invisible).
+  window.addEventListener('error', (e) => { try { Homey.emit('view_error', `${e.message} @${e.lineno}:${e.colno}`); } catch (x) { /* ignore */ } });
+  window.addEventListener('unhandledrejection', (e) => { try { Homey.emit('view_error', `promise: ${(e.reason && e.reason.message) || e.reason}`); } catch (x) { /* ignore */ } });
+  Homey.setTitle(Homey.__('pair.title'));
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = Homey.__(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = Homey.__(el.dataset.i18nPlaceholder); });
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on) => { $(id).hidden = !on; };
+  const fmtTime = (t) => new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+
+  // ---------- weight: recent unknown / weigh now / manual ----------
+  let mode = 'manual';      // 'unknown' | 'scale' | 'manual'
+  let claimId = null;       // chosen unknown weighing
+  let captured = null;      // weighing caught by "weigh me now"
+  let waiting = false;
+  let lastIds = null;
+
+  function choose(newMode, id = null) {
+    mode = newMode; claimId = id;
+    document.querySelectorAll('.opt').forEach((o) => {
+      const on = o.dataset.mode === mode && (mode !== 'unknown' || o.dataset.id === id);
+      o.classList.toggle('selected', on);
+    });
+    show('manualBox', mode === 'manual');
+    if (mode === 'scale' && !captured && !waiting) startWeighing();
+  }
+
+  function renderUnknowns(list) {
+    const ids = list.map((u) => u.id).join();
+    if (ids === lastIds) return;
+    lastIds = ids;
+    const box = $('unknownList');
+    box.innerHTML = '';
+    for (const u of list) {
+      const o = document.createElement('div');
+      o.className = 'opt'; o.dataset.mode = 'unknown'; o.dataset.id = u.id;
+      o.innerHTML = '<span class="dot"></span><div class="main"><span class="w"></span> <span class="muted"></span></div>';
+      o.querySelector('.w').textContent = `${u.w.toFixed(1)} kg`;
+      o.querySelector('.muted').textContent = fmtTime(u.t);
+      o.addEventListener('click', () => choose('unknown', u.id));
+      box.appendChild(o);
+    }
+    if (mode === 'unknown' && !list.some((u) => u.id === claimId)) choose('manual');
+    else choose(mode, claimId);
+  }
+
+  async function loadUnknowns() {
+    try { renderUnknowns(await Homey.emit('get_unknowns')); } catch (e) { /* keep the current list */ }
+  }
+
+  async function startWeighing() {
+    waiting = true;
+    $('scaleState').innerHTML = '<span class="spinner"></span>';
+    $('scaleState').append(Homey.__('pair.weigh_now_waiting'));
+    try { await Homey.emit('start_weighing'); } catch (err) { waiting = false; $('scaleState').textContent = err.message || String(err); }
+  }
+
+  Homey.on('weighing_found', (r) => {
+    waiting = false; captured = r;
+    $('scaleState').innerHTML = '';
+    const b = document.createElement('b'); b.textContent = `${r.w.toFixed(1)} kg`;
+    $('scaleState').append(b, ` · ${fmtTime(r.t)}`);
+    choose('scale');
+  });
+  Homey.on('weighing_error', (message) => {
+    waiting = false;
+    $('scaleState').textContent = `${message} ${Homey.__('pair.weigh_now_retry')}`;
+  });
+
+  $('optScale').addEventListener('click', () => {
+    if (!waiting && !captured) startWeighing();
+    else if (!waiting && captured) { /* keep the captured weighing */ }
+    choose('scale');
+  });
+  $('optManual').addEventListener('click', () => choose('manual'));
+
+  // ---------- icons ----------
+  let icon = null;
+  let iconPicked = false;   // once the user clicks an icon we stop suggesting
+  let iconIds = [];
+
+  function pickIcon(id, byUser) {
+    icon = id;
+    if (byUser) iconPicked = true;
+    document.querySelectorAll('.icon').forEach((b) => b.classList.toggle('selected', b.dataset.id === id));
+    $('iconChosen').textContent = `${Homey.__('pair.icon_chosen')}: ${Homey.__(`icons.${id}`)}`;
+  }
+
+  /** Suggests an icon from sex, age and activity until the user picks one. */
+  function suggestIcon() {
+    if (iconPicked || !iconIds.length) return;
+    const female = $('sex').value === 'female';
+    const born = new Date($('birthdate').value);
+    const age = Number.isNaN(born.getTime()) ? 35 : (Date.now() - born.getTime()) / 31557600000;
+    const active = ['active', 'very_active'].includes(activity);
+    let id = female ? 'woman' : 'man';
+    if (age < 3) id = 'baby';
+    else if (age < 13) id = female ? 'girl' : 'boy';
+    else if (age < 18) id = 'teen';
+    else if (age >= 65) id = female ? 'senior_woman' : 'senior_man';
+    else if (active) id = female ? 'athlete_woman' : 'athlete_man';
+    if (!iconIds.includes(id)) id = iconIds.includes('person') ? 'person' : iconIds[0];
+    pickIcon(id, false);
+  }
+
+  function renderIcons(list) {
+    try {
+      iconIds = list.map((i) => i.id);
+      const box = $('icons');
+      for (const i of list) {
+        const el = document.createElement('div');
+        el.className = 'icon'; el.dataset.id = i.id; el.setAttribute('role', 'button');
+        el.innerHTML = `<span class="check">✓</span><div class="pic">${i.svg}</div><div class="lbl"></div>`; // our own SVG files
+        el.querySelector('.lbl').textContent = Homey.__(`icons.${i.id}`);
+        el.addEventListener('click', () => pickIcon(i.id, true));
+        box.appendChild(el);
+      }
+      show('iconGroup', list.length > 0);
+      suggestIcon();
+    } catch (e) { /* no icons – the driver's default is used */ }
+  }
+  ['sex', 'birthdate'].forEach((id) => $(id).addEventListener('change', suggestIcon));
+
+  // ---------- activity ----------
+  let activity = 'moderate';
+  function pickActivity(id) {
+    activity = id;
+    document.querySelectorAll('.act').forEach((a) => a.classList.toggle('selected', a.dataset.id === id));
+    $('actHint').textContent = Homey.__(`pair.act_${id}_hint`);
+    suggestIcon();
+  }
+  document.querySelectorAll('.act').forEach((a) => a.addEventListener('click', () => pickActivity(a.dataset.id)));
+  pickActivity('moderate');
+
+  // ---------- create ----------
+  $('close').addEventListener('click', () => Homey.done());
+  $('add').addEventListener('click', async () => {
+    show('error', false);
+    if (mode === 'scale' && !captured) {
+      $('error').textContent = Homey.__('pair.weigh_now_first');
+      show('error', true);
+      return;
+    }
+    $('add').disabled = true;
+    try {
+      await Homey.emit('set_profile', {
+        name: $('name').value.trim(),
+        height: Number($('height').value),
+        birthdate: $('birthdate').value,
+        sex: $('sex').value,
+        activity,
+        icon,
+        weight_mode: mode,
+        claim_id: claimId,
+        approx_weight: $('approx').value,
+      });
+      const device = await Homey.emit('get_device');
+      await Homey.createDevice(device);
+      Homey.done();
+    } catch (err) {
+      $('add').disabled = false;
+      $('error').textContent = err.message || String(err);
+      show('error', true);
+    }
+  });
+
+  // One round trip for everything; the form is shown right away meanwhile.
+  choose('manual');
+  Homey.emit('init').then((init) => {
+    if (!init.hasScale) { show('wizard', false); show('noScale', true); return; } // a scale must be added first
+    renderIcons(init.icons);
+    renderUnknowns(init.unknowns);
+    if (init.unknowns.length) choose('unknown', init.unknowns[0].id); // pre-select the newest
+    setInterval(loadUnknowns, 5000);
+  }).catch(() => {});
+</script>

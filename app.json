@@ -1,0 +1,2611 @@
+{
+  "id": "se.local.mibodyscale",
+  "version": "1.11.0",
+  "compatibility": ">=12.2.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Mi Body Composition Scale",
+    "sv": "Mi Body Composition Scale"
+  },
+  "description": {
+    "en": "Reads weight and impedance from a Xiaomi Mi Body Composition Scale over Bluetooth LE.",
+    "sv": "Läser vikt och impedans från en Xiaomi Mi Body Composition Scale via Bluetooth LE."
+  },
+  "category": [
+    "tools"
+  ],
+  "permissions": [
+    "homey:wireless:ble"
+  ],
+  "brandColor": "#FF6700",
+  "author": {
+    "name": "Tim"
+  },
+  "capabilities": {
+    "last_weighing": {
+      "type": "string",
+      "title": {
+        "en": "Last weighing",
+        "sv": "Senaste vägning"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/last_weighing.svg"
+    },
+    "target_weight": {
+      "type": "number",
+      "title": {
+        "en": "Target weight",
+        "sv": "Målvikt"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/target_weight.svg"
+    },
+    "target_body_fat": {
+      "type": "number",
+      "title": {
+        "en": "Target body fat",
+        "sv": "Mål kroppsfett"
+      },
+      "units": {
+        "en": "%",
+        "sv": "%"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/target_body_fat.svg"
+    },
+    "last_person": {
+      "type": "string",
+      "title": {
+        "en": "Last weighed",
+        "sv": "Senast vägd"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/last_person.svg"
+    },
+    "unassigned_latest": {
+      "type": "string",
+      "title": {
+        "en": "Latest unknown weighing",
+        "sv": "Senaste okända vägning"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/unassigned_latest.svg"
+    },
+    "scale_last_seen": {
+      "type": "string",
+      "title": {
+        "en": "Scale last heard",
+        "sv": "Vågen senast hörd"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/scale_last_seen.svg"
+    },
+    "bmi_category": {
+      "type": "string",
+      "title": {
+        "en": "BMI category",
+        "sv": "BMI-kategori"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/bmi_category.svg"
+    },
+    "body_shape_under": {
+      "type": "string",
+      "title": {
+        "en": "BMI category",
+        "sv": "BMI-kategori"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_shape_under.svg"
+    },
+    "body_shape_normal": {
+      "type": "string",
+      "title": {
+        "en": "BMI category",
+        "sv": "BMI-kategori"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_shape_normal.svg"
+    },
+    "body_shape_over": {
+      "type": "string",
+      "title": {
+        "en": "BMI category",
+        "sv": "BMI-kategori"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_shape_over.svg"
+    },
+    "body_shape_obese": {
+      "type": "string",
+      "title": {
+        "en": "BMI category",
+        "sv": "BMI-kategori"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_shape_obese.svg"
+    },
+    "measure_weight_change": {
+      "type": "number",
+      "title": {
+        "en": "Change since last",
+        "sv": "Ändring sedan förra"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_change.svg"
+    },
+    "measure_weight_avg": {
+      "type": "number",
+      "title": {
+        "en": "Average 7 days",
+        "sv": "Snitt 7 dagar"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_avg_7d.svg"
+    },
+    "measure_weight_trend": {
+      "type": "number",
+      "title": {
+        "en": "Trend",
+        "sv": "Trend"
+      },
+      "units": {
+        "en": "kg/week",
+        "sv": "kg/vecka"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_trend.svg"
+    },
+    "measure_days_since_weighing": {
+      "type": "number",
+      "title": {
+        "en": "Days since weighing",
+        "sv": "Dagar sedan vägning"
+      },
+      "units": {
+        "en": "days",
+        "sv": "dagar"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/days_since_weighing.svg"
+    },
+    "measure_weight_to_goal": {
+      "type": "number",
+      "title": {
+        "en": "Left to target",
+        "sv": "Kvar till mål"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_to_goal.svg"
+    },
+    "measure_bmi": {
+      "type": "number",
+      "title": {
+        "en": "BMI",
+        "sv": "BMI"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/bmi.svg"
+    },
+    "measure_ffmi": {
+      "type": "number",
+      "title": {
+        "en": "FFMI (fat-free mass index)",
+        "sv": "FFMI (fettfritt massindex)"
+      },
+      "units": {
+        "en": "kg/m²",
+        "sv": "kg/m²"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/ffmi.svg"
+    },
+    "measure_body_fat": {
+      "type": "number",
+      "title": {
+        "en": "Body fat",
+        "sv": "Kroppsfett"
+      },
+      "units": {
+        "en": "%",
+        "sv": "%"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_fat.svg"
+    },
+    "measure_fat_to_goal": {
+      "type": "number",
+      "title": {
+        "en": "Body fat left to target",
+        "sv": "Fett kvar till mål"
+      },
+      "units": {
+        "en": "%-points",
+        "sv": "%-enheter"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/fat_to_goal.svg"
+    },
+    "measure_muscle_mass": {
+      "type": "number",
+      "title": {
+        "en": "Muscle mass",
+        "sv": "Muskelmassa"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/muscle_mass.svg"
+    },
+    "measure_energy_need": {
+      "type": "number",
+      "title": {
+        "en": "Daily energy need",
+        "sv": "Dagligt energibehov"
+      },
+      "units": {
+        "en": "kcal",
+        "sv": "kcal"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/energy_need.svg"
+    },
+    "measure_body_water": {
+      "type": "number",
+      "title": {
+        "en": "Body water",
+        "sv": "Vätska"
+      },
+      "units": {
+        "en": "%",
+        "sv": "%"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_water.svg"
+    },
+    "measure_bone_mass": {
+      "type": "number",
+      "title": {
+        "en": "Bone mass",
+        "sv": "Benmassa"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/bone_mass.svg"
+    },
+    "measure_protein": {
+      "type": "number",
+      "title": {
+        "en": "Protein",
+        "sv": "Protein"
+      },
+      "units": {
+        "en": "%",
+        "sv": "%"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/protein.svg"
+    },
+    "measure_visceral_fat": {
+      "type": "number",
+      "title": {
+        "en": "Visceral fat",
+        "sv": "Visceralt fett"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/visceral_fat.svg"
+    },
+    "measure_bmr": {
+      "type": "number",
+      "title": {
+        "en": "Basal metabolism",
+        "sv": "Basalmetabolism"
+      },
+      "units": {
+        "en": "kcal",
+        "sv": "kcal"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/bmr.svg"
+    },
+    "measure_metabolic_age": {
+      "type": "number",
+      "title": {
+        "en": "Metabolic age",
+        "sv": "Metabolisk ålder"
+      },
+      "units": {
+        "en": "yr",
+        "sv": "år"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/metabolic_age.svg"
+    },
+    "measure_impedance": {
+      "type": "number",
+      "title": {
+        "en": "Impedance",
+        "sv": "Impedans"
+      },
+      "units": {
+        "en": "Ω",
+        "sv": "Ω"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/impedance.svg"
+    },
+    "measure_unassigned": {
+      "type": "number",
+      "title": {
+        "en": "Unknown weighings",
+        "sv": "Okända vägningar"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/unassigned_count.svg"
+    },
+    "alarm_weight": {
+      "type": "boolean",
+      "title": {
+        "en": "Weight alarm",
+        "sv": "Viktlarm"
+      },
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "Weight alarm on",
+        "sv": "Viktlarm på"
+      },
+      "insightsTitleFalse": {
+        "en": "Weight alarm off",
+        "sv": "Viktlarm av"
+      },
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/alarm_weight.svg"
+    },
+    "weight_change": {
+      "type": "number",
+      "title": {
+        "en": "Change since last",
+        "sv": "Ändring sedan förra"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_change.svg"
+    },
+    "weight_avg_7d": {
+      "type": "number",
+      "title": {
+        "en": "Average 7 days",
+        "sv": "Snitt 7 dagar"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_avg_7d.svg"
+    },
+    "weight_trend": {
+      "type": "number",
+      "title": {
+        "en": "Trend",
+        "sv": "Trend"
+      },
+      "units": {
+        "en": "kg/week",
+        "sv": "kg/vecka"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_trend.svg"
+    },
+    "days_since_weighing": {
+      "type": "number",
+      "title": {
+        "en": "Days since weighing",
+        "sv": "Dagar sedan vägning"
+      },
+      "units": {
+        "en": "days",
+        "sv": "dagar"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/days_since_weighing.svg"
+    },
+    "weight_to_goal": {
+      "type": "number",
+      "title": {
+        "en": "Left to target",
+        "sv": "Kvar till mål"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/weight_to_goal.svg"
+    },
+    "bmi": {
+      "type": "number",
+      "title": {
+        "en": "BMI",
+        "sv": "BMI"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/bmi.svg"
+    },
+    "ffmi": {
+      "type": "number",
+      "title": {
+        "en": "FFMI (fat-free mass index)",
+        "sv": "FFMI (fettfritt massindex)"
+      },
+      "units": {
+        "en": "kg/m²",
+        "sv": "kg/m²"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/ffmi.svg"
+    },
+    "body_fat": {
+      "type": "number",
+      "title": {
+        "en": "Body fat",
+        "sv": "Kroppsfett"
+      },
+      "units": {
+        "en": "%",
+        "sv": "%"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_fat.svg"
+    },
+    "fat_to_goal": {
+      "type": "number",
+      "title": {
+        "en": "Body fat left to target",
+        "sv": "Fett kvar till mål"
+      },
+      "units": {
+        "en": "%-points",
+        "sv": "%-enheter"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/fat_to_goal.svg"
+    },
+    "muscle_mass": {
+      "type": "number",
+      "title": {
+        "en": "Muscle mass",
+        "sv": "Muskelmassa"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/muscle_mass.svg"
+    },
+    "energy_need": {
+      "type": "number",
+      "title": {
+        "en": "Daily energy need",
+        "sv": "Dagligt energibehov"
+      },
+      "units": {
+        "en": "kcal",
+        "sv": "kcal"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/energy_need.svg"
+    },
+    "body_water": {
+      "type": "number",
+      "title": {
+        "en": "Body water",
+        "sv": "Vätska"
+      },
+      "units": {
+        "en": "%",
+        "sv": "%"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/body_water.svg"
+    },
+    "bone_mass": {
+      "type": "number",
+      "title": {
+        "en": "Bone mass",
+        "sv": "Benmassa"
+      },
+      "units": {
+        "en": "kg",
+        "sv": "kg"
+      },
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/bone_mass.svg"
+    },
+    "protein": {
+      "type": "number",
+      "title": {
+        "en": "Protein",
+        "sv": "Protein"
+      },
+      "units": {
+        "en": "%",
+        "sv": "%"
+      },
+      "decimals": 1,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/protein.svg"
+    },
+    "visceral_fat": {
+      "type": "number",
+      "title": {
+        "en": "Visceral fat",
+        "sv": "Visceralt fett"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/visceral_fat.svg"
+    },
+    "bmr": {
+      "type": "number",
+      "title": {
+        "en": "Basal metabolism",
+        "sv": "Basalmetabolism"
+      },
+      "units": {
+        "en": "kcal",
+        "sv": "kcal"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/bmr.svg"
+    },
+    "metabolic_age": {
+      "type": "number",
+      "title": {
+        "en": "Metabolic age",
+        "sv": "Metabolisk ålder"
+      },
+      "units": {
+        "en": "yr",
+        "sv": "år"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/metabolic_age.svg"
+    },
+    "impedance": {
+      "type": "number",
+      "title": {
+        "en": "Impedance",
+        "sv": "Impedans"
+      },
+      "units": {
+        "en": "Ω",
+        "sv": "Ω"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/impedance.svg"
+    },
+    "unassigned_count": {
+      "type": "number",
+      "title": {
+        "en": "Unknown weighings",
+        "sv": "Okända vägningar"
+      },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/unassigned_count.svg"
+    }
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "weighing_received",
+        "title": {
+          "en": "New weighing",
+          "sv": "Ny vägning"
+        },
+        "hint": {
+          "en": "Body values are 0 if the scale did not measure impedance (e.g. socks on).",
+          "sv": "Kroppsvärden är 0 om vågen inte mätte impedans (t.ex. med strumpor)."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "weight",
+            "type": "number",
+            "title": {
+              "en": "Weight (kg)",
+              "sv": "Vikt (kg)"
+            },
+            "example": 75.2
+          },
+          {
+            "name": "weight_change",
+            "type": "number",
+            "title": {
+              "en": "Change since last (kg)",
+              "sv": "Ändring sedan förra (kg)"
+            },
+            "example": -0.4
+          },
+          {
+            "name": "weight_avg_7d",
+            "type": "number",
+            "title": {
+              "en": "Average 7 days (kg)",
+              "sv": "Snitt 7 dagar (kg)"
+            },
+            "example": 75.5
+          },
+          {
+            "name": "weight_trend",
+            "type": "number",
+            "title": {
+              "en": "Trend (kg/week)",
+              "sv": "Trend (kg/vecka)"
+            },
+            "example": -0.3
+          },
+          {
+            "name": "weight_to_goal",
+            "type": "number",
+            "title": {
+              "en": "Left to target (kg)",
+              "sv": "Kvar till mål (kg)"
+            },
+            "example": 3.2
+          },
+          {
+            "name": "bmi",
+            "type": "number",
+            "title": {
+              "en": "BMI",
+              "sv": "BMI"
+            },
+            "example": 23.1
+          },
+          {
+            "name": "ffmi",
+            "type": "number",
+            "title": {
+              "en": "FFMI",
+              "sv": "FFMI"
+            },
+            "example": 20.4
+          },
+          {
+            "name": "body_fat",
+            "type": "number",
+            "title": {
+              "en": "Body fat (%)",
+              "sv": "Kroppsfett (%)"
+            },
+            "example": 18.5
+          },
+          {
+            "name": "body_water",
+            "type": "number",
+            "title": {
+              "en": "Body water (%)",
+              "sv": "Vätska (%)"
+            },
+            "example": 57.1
+          },
+          {
+            "name": "muscle_mass",
+            "type": "number",
+            "title": {
+              "en": "Muscle mass (kg)",
+              "sv": "Muskelmassa (kg)"
+            },
+            "example": 58.3
+          },
+          {
+            "name": "bone_mass",
+            "type": "number",
+            "title": {
+              "en": "Bone mass (kg)",
+              "sv": "Benmassa (kg)"
+            },
+            "example": 3.1
+          },
+          {
+            "name": "protein",
+            "type": "number",
+            "title": {
+              "en": "Protein (%)",
+              "sv": "Protein (%)"
+            },
+            "example": 18.2
+          },
+          {
+            "name": "visceral_fat",
+            "type": "number",
+            "title": {
+              "en": "Visceral fat",
+              "sv": "Visceralt fett"
+            },
+            "example": 8
+          },
+          {
+            "name": "bmr",
+            "type": "number",
+            "title": {
+              "en": "Basal metabolism (kcal)",
+              "sv": "Basalmetabolism (kcal)"
+            },
+            "example": 1700
+          },
+          {
+            "name": "energy_need",
+            "type": "number",
+            "title": {
+              "en": "Daily energy need (kcal)",
+              "sv": "Dagligt energibehov (kcal)"
+            },
+            "example": 2630
+          },
+          {
+            "name": "metabolic_age",
+            "type": "number",
+            "title": {
+              "en": "Metabolic age",
+              "sv": "Metabolisk ålder"
+            },
+            "example": 35
+          },
+          {
+            "name": "impedance",
+            "type": "number",
+            "title": {
+              "en": "Impedance (Ω)",
+              "sv": "Impedans (Ω)"
+            },
+            "example": 480
+          },
+          {
+            "name": "has_impedance",
+            "type": "boolean",
+            "title": {
+              "en": "Impedance measured",
+              "sv": "Impedans uppmätt"
+            },
+            "example": true
+          },
+          {
+            "name": "person",
+            "type": "string",
+            "title": {
+              "en": "Person",
+              "sv": "Person"
+            },
+            "example": "Tim"
+          },
+          {
+            "name": "bmi_category",
+            "type": "string",
+            "title": {
+              "en": "BMI category",
+              "sv": "BMI-kategori"
+            },
+            "example": "normal weight"
+          }
+        ]
+      },
+      {
+        "id": "unassigned_weighing",
+        "title": {
+          "en": "Weighing not matched to a person",
+          "sv": "Vägning som inte matchade någon person"
+        },
+        "tokens": [
+          {
+            "name": "weight",
+            "type": "number",
+            "title": {
+              "en": "Weight (kg)",
+              "sv": "Vikt (kg)"
+            },
+            "example": 75.2
+          },
+          {
+            "name": "impedance",
+            "type": "number",
+            "title": {
+              "en": "Impedance (Ω)",
+              "sv": "Impedans (Ω)"
+            },
+            "example": 480
+          }
+        ]
+      },
+      {
+        "id": "weight_changed",
+        "title": {
+          "en": "Weight changed since last weighing",
+          "sv": "Vikten ändrades sedan förra vägningen"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "weight",
+            "type": "number",
+            "title": {
+              "en": "Weight (kg)",
+              "sv": "Vikt (kg)"
+            },
+            "example": 75.2
+          },
+          {
+            "name": "previous_weight",
+            "type": "number",
+            "title": {
+              "en": "Previous weight (kg)",
+              "sv": "Föregående vikt (kg)"
+            },
+            "example": 75.6
+          },
+          {
+            "name": "change_kg",
+            "type": "number",
+            "title": {
+              "en": "Change (kg)",
+              "sv": "Ändring (kg)"
+            },
+            "example": -0.4
+          },
+          {
+            "name": "change_pct",
+            "type": "number",
+            "title": {
+              "en": "Change (%)",
+              "sv": "Ändring (%)"
+            },
+            "example": -0.53
+          },
+          {
+            "name": "days_since_previous",
+            "type": "number",
+            "title": {
+              "en": "Days since previous",
+              "sv": "Dagar sedan föregående"
+            },
+            "example": 1
+          }
+        ]
+      },
+      {
+        "id": "weight_crossed",
+        "title": {
+          "en": "Weight passed a value",
+          "sv": "Vikten passerade ett värde"
+        },
+        "titleFormatted": {
+          "en": "Weight passed [[weight]] kg [[direction]]",
+          "sv": "Vikten passerade [[weight]] kg [[direction]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "number",
+            "name": "weight",
+            "title": {
+              "en": "Weight",
+              "sv": "Vikt"
+            },
+            "placeholder": {
+              "en": "80",
+              "sv": "80"
+            },
+            "min": 5,
+            "max": 250,
+            "step": 0.1
+          },
+          {
+            "type": "dropdown",
+            "name": "direction",
+            "title": {
+              "en": "Direction",
+              "sv": "Riktning"
+            },
+            "values": [
+              {
+                "id": "down",
+                "label": {
+                  "en": "downwards",
+                  "sv": "nedåt"
+                }
+              },
+              {
+                "id": "up",
+                "label": {
+                  "en": "upwards",
+                  "sv": "uppåt"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "weight",
+            "type": "number",
+            "title": {
+              "en": "Weight (kg)",
+              "sv": "Vikt (kg)"
+            },
+            "example": 79.9
+          },
+          {
+            "name": "previous_weight",
+            "type": "number",
+            "title": {
+              "en": "Previous weight (kg)",
+              "sv": "Föregående vikt (kg)"
+            },
+            "example": 80.3
+          }
+        ]
+      },
+      {
+        "id": "target_reached",
+        "title": {
+          "en": "Target weight reached",
+          "sv": "Målvikten nåddes"
+        },
+        "hint": {
+          "en": "Fires when the weight passes the target weight in the direction of the goal.",
+          "sv": "Körs när vikten passerar målvikten i målets riktning."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "weight",
+            "type": "number",
+            "title": {
+              "en": "Weight (kg)",
+              "sv": "Vikt (kg)"
+            },
+            "example": 79.9
+          },
+          {
+            "name": "target",
+            "type": "number",
+            "title": {
+              "en": "Target (kg)",
+              "sv": "Mål (kg)"
+            },
+            "example": 80
+          }
+        ]
+      },
+      {
+        "id": "no_weighing",
+        "title": {
+          "en": "No weighing for a number of days",
+          "sv": "Ingen vägning på ett antal dagar"
+        },
+        "titleFormatted": {
+          "en": "No weighing for [[days]] days",
+          "sv": "Ingen vägning på [[days]] dagar"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "number",
+            "name": "days",
+            "title": {
+              "en": "Days",
+              "sv": "Dagar"
+            },
+            "min": 1,
+            "max": 365,
+            "step": 1,
+            "placeholder": {
+              "en": "3",
+              "sv": "3"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "days_since",
+            "type": "number",
+            "title": {
+              "en": "Days since last weighing",
+              "sv": "Dagar sedan senaste vägning"
+            },
+            "example": 3
+          }
+        ]
+      },
+      {
+        "id": "new_extreme",
+        "title": {
+          "en": "New lowest/highest weight",
+          "sv": "Ny lägsta/högsta vikt"
+        },
+        "titleFormatted": {
+          "en": "New [[type]] weight for the last [[period]]",
+          "sv": "Ny [[type]] vikt för de senaste [[period]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "dropdown",
+            "name": "type",
+            "title": {
+              "en": "Type",
+              "sv": "Typ"
+            },
+            "values": [
+              {
+                "id": "low",
+                "label": {
+                  "en": "lowest",
+                  "sv": "lägsta"
+                }
+              },
+              {
+                "id": "high",
+                "label": {
+                  "en": "highest",
+                  "sv": "högsta"
+                }
+              }
+            ]
+          },
+          {
+            "type": "dropdown",
+            "name": "period",
+            "title": {
+              "en": "Period",
+              "sv": "Period"
+            },
+            "values": [
+              {
+                "id": "7",
+                "label": {
+                  "en": "7 days",
+                  "sv": "7 dagarna"
+                }
+              },
+              {
+                "id": "30",
+                "label": {
+                  "en": "30 days",
+                  "sv": "30 dagarna"
+                }
+              },
+              {
+                "id": "90",
+                "label": {
+                  "en": "90 days",
+                  "sv": "90 dagarna"
+                }
+              },
+              {
+                "id": "365",
+                "label": {
+                  "en": "365 days",
+                  "sv": "365 dagarna"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "weight",
+            "type": "number",
+            "title": {
+              "en": "Weight (kg)",
+              "sv": "Vikt (kg)"
+            },
+            "example": 74.8
+          }
+        ]
+      },
+      {
+        "id": "trend_changed",
+        "title": {
+          "en": "Weight trend changed direction",
+          "sv": "Vikttrenden bytte riktning"
+        },
+        "hint": {
+          "en": "Trend = kg/week over the last 14 days. Stable = less than ±0.1 kg/week.",
+          "sv": "Trend = kg/vecka de senaste 14 dagarna. Stabil = mindre än ±0,1 kg/vecka."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "trend",
+            "type": "number",
+            "title": {
+              "en": "Trend (kg/week)",
+              "sv": "Trend (kg/vecka)"
+            },
+            "example": -0.3
+          },
+          {
+            "name": "direction",
+            "type": "string",
+            "title": {
+              "en": "Direction",
+              "sv": "Riktning"
+            },
+            "example": "nedåt"
+          }
+        ]
+      },
+      {
+        "id": "fat_target_reached",
+        "title": {
+          "en": "Body fat target reached",
+          "sv": "Målet för kroppsfett nåddes"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "body_fat",
+            "type": "number",
+            "title": {
+              "en": "Body fat (%)",
+              "sv": "Kroppsfett (%)"
+            },
+            "example": 17.9
+          },
+          {
+            "name": "target",
+            "type": "number",
+            "title": {
+              "en": "Target (%)",
+              "sv": "Mål (%)"
+            },
+            "example": 18
+          }
+        ]
+      },
+      {
+        "id": "scale_silent",
+        "title": {
+          "en": "Scale not heard for a number of days",
+          "sv": "Vågen har inte hörts på ett antal dagar"
+        },
+        "titleFormatted": {
+          "en": "Scale not heard for [[days]] days",
+          "sv": "Vågen har inte hörts på [[days]] dagar"
+        },
+        "hint": {
+          "en": "The scale reports no battery level; long silence usually means empty batteries.",
+          "sv": "Vågen rapporterar ingen batterinivå; lång tystnad betyder oftast slut på batteri."
+        },
+        "args": [
+          {
+            "type": "number",
+            "name": "days",
+            "title": {
+              "en": "Days",
+              "sv": "Dagar"
+            },
+            "min": 1,
+            "max": 365,
+            "step": 1,
+            "placeholder": {
+              "en": "7",
+              "sv": "7"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "days_silent",
+            "type": "number",
+            "title": {
+              "en": "Days silent",
+              "sv": "Dagar tyst"
+            },
+            "example": 7
+          }
+        ]
+      },
+      {
+        "id": "bmi_category_changed",
+        "title": {
+          "en": "BMI category changed",
+          "sv": "BMI-kategorin ändrades"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ],
+        "hint": {
+          "en": "E.g. from normal weight to overweight. Works whether or not the weight alarm is on.",
+          "sv": "T.ex. från normalvikt till övervikt. Fungerar oavsett om viktlarmet är på."
+        },
+        "tokens": [
+          {
+            "name": "category",
+            "type": "string",
+            "title": {
+              "en": "Category",
+              "sv": "Kategori"
+            },
+            "example": "overweight"
+          },
+          {
+            "name": "previous",
+            "type": "string",
+            "title": {
+              "en": "Previous category",
+              "sv": "Föregående kategori"
+            },
+            "example": "normal weight"
+          },
+          {
+            "name": "bmi",
+            "type": "number",
+            "title": {
+              "en": "BMI",
+              "sv": "BMI"
+            },
+            "example": 25.3
+          }
+        ]
+      },
+      {
+        "id": "weight_out_of_range",
+        "title": {
+          "en": "Weighing shows over-/underweight",
+          "sv": "Vägningen visar över-/undervikt"
+        },
+        "titleFormatted": {
+          "en": "Weighing shows [[range]]",
+          "sv": "Vägningen visar [[range]]"
+        },
+        "hint": {
+          "en": "Fires at every weighing outside the BMI limits in the person's settings (default 18.5–25), even when the weight alarm is off. Not for persons under 18.",
+          "sv": "Körs vid varje vägning utanför BMI-gränserna i personens inställningar (standard 18,5–25), även när viktlarmet är av. Inte för personer under 18 år."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "dropdown",
+            "name": "range",
+            "title": {
+              "en": "Type",
+              "sv": "Typ"
+            },
+            "values": [
+              {
+                "id": "over",
+                "label": {
+                  "en": "overweight",
+                  "sv": "övervikt"
+                }
+              },
+              {
+                "id": "under",
+                "label": {
+                  "en": "underweight",
+                  "sv": "undervikt"
+                }
+              },
+              {
+                "id": "any",
+                "label": {
+                  "en": "over- or underweight",
+                  "sv": "över- eller undervikt"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "weight",
+            "type": "number",
+            "title": {
+              "en": "Weight (kg)",
+              "sv": "Vikt (kg)"
+            },
+            "example": 82
+          },
+          {
+            "name": "bmi",
+            "type": "number",
+            "title": {
+              "en": "BMI",
+              "sv": "BMI"
+            },
+            "example": 25.3
+          },
+          {
+            "name": "category",
+            "type": "string",
+            "title": {
+              "en": "Category",
+              "sv": "Kategori"
+            },
+            "example": "Overweight"
+          }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "weighed_today",
+        "title": {
+          "en": "Has !{{|not}} weighed today",
+          "sv": "Har !{{|inte}} vägt sig idag"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ]
+      },
+      {
+        "id": "weighed_within",
+        "title": {
+          "en": "Has !{{|not}} weighed recently",
+          "sv": "Har !{{|inte}} vägt sig nyligen"
+        },
+        "titleFormatted": {
+          "en": "Has !{{|not}} weighed within the last [[hours]] hours",
+          "sv": "Har !{{|inte}} vägt sig de senaste [[hours]] timmarna"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "number",
+            "name": "hours",
+            "title": {
+              "en": "Hours",
+              "sv": "Timmar"
+            },
+            "min": 1,
+            "max": 8760,
+            "step": 1,
+            "placeholder": {
+              "en": "24",
+              "sv": "24"
+            }
+          }
+        ]
+      },
+      {
+        "id": "trend_is",
+        "title": {
+          "en": "Weight trend is !{{|not}}…",
+          "sv": "Vikttrenden är !{{|inte}}…"
+        },
+        "titleFormatted": {
+          "en": "Weight trend is !{{|not}} [[direction]]",
+          "sv": "Vikttrenden är !{{|inte}} [[direction]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "dropdown",
+            "name": "direction",
+            "title": {
+              "en": "Direction",
+              "sv": "Riktning"
+            },
+            "values": [
+              {
+                "id": "down",
+                "label": {
+                  "en": "downwards",
+                  "sv": "nedåtgående"
+                }
+              },
+              {
+                "id": "stable",
+                "label": {
+                  "en": "stable",
+                  "sv": "stabil"
+                }
+              },
+              {
+                "id": "up",
+                "label": {
+                  "en": "upwards",
+                  "sv": "uppåtgående"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bmi_category_is",
+        "title": {
+          "en": "BMI category is !{{|not}}…",
+          "sv": "BMI-kategorin är !{{|inte}}…"
+        },
+        "titleFormatted": {
+          "en": "BMI category is !{{|not}} [[category]]",
+          "sv": "BMI-kategorin är !{{|inte}} [[category]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "dropdown",
+            "name": "category",
+            "title": {
+              "en": "Category",
+              "sv": "Kategori"
+            },
+            "values": [
+              {
+                "id": "under",
+                "label": {
+                  "en": "underweight",
+                  "sv": "undervikt"
+                }
+              },
+              {
+                "id": "normal",
+                "label": {
+                  "en": "normal weight",
+                  "sv": "normalvikt"
+                }
+              },
+              {
+                "id": "over",
+                "label": {
+                  "en": "overweight",
+                  "sv": "övervikt"
+                }
+              },
+              {
+                "id": "obese",
+                "label": {
+                  "en": "obesity",
+                  "sv": "fetma"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "claim_weighing",
+        "title": {
+          "en": "Take the latest unknown weighing",
+          "sv": "Ta den senaste okända vägningen"
+        },
+        "hint": {
+          "en": "Assigns the latest weighing that did not match anyone to this person.",
+          "sv": "Ger den senaste vägningen som inte matchade någon till den här personen."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ]
+      },
+      {
+        "id": "set_target_weight",
+        "title": {
+          "en": "Set target weight",
+          "sv": "Sätt målvikt"
+        },
+        "titleFormatted": {
+          "en": "Set target weight to [[weight]] kg",
+          "sv": "Sätt målvikt till [[weight]] kg"
+        },
+        "hint": {
+          "en": "0 removes the target.",
+          "sv": "0 tar bort målet."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "number",
+            "name": "weight",
+            "title": {
+              "en": "Weight",
+              "sv": "Vikt"
+            },
+            "min": 0,
+            "max": 250,
+            "step": 0.1,
+            "placeholder": {
+              "en": "80",
+              "sv": "80"
+            }
+          }
+        ]
+      },
+      {
+        "id": "set_target_fat",
+        "title": {
+          "en": "Set body fat target",
+          "sv": "Sätt mål för kroppsfett"
+        },
+        "titleFormatted": {
+          "en": "Set body fat target to [[fat]] %",
+          "sv": "Sätt mål för kroppsfett till [[fat]] %"
+        },
+        "hint": {
+          "en": "0 removes the target.",
+          "sv": "0 tar bort målet."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "number",
+            "name": "fat",
+            "title": {
+              "en": "Body fat",
+              "sv": "Kroppsfett"
+            },
+            "min": 0,
+            "max": 60,
+            "step": 0.1,
+            "placeholder": {
+              "en": "18",
+              "sv": "18"
+            }
+          }
+        ]
+      },
+      {
+        "id": "get_stats",
+        "title": {
+          "en": "Get weight statistics",
+          "sv": "Hämta viktstatistik"
+        },
+        "titleFormatted": {
+          "en": "Get weight statistics for [[period]]",
+          "sv": "Hämta viktstatistik för [[period]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "dropdown",
+            "name": "period",
+            "title": {
+              "en": "Period",
+              "sv": "Period"
+            },
+            "values": [
+              {
+                "id": "7",
+                "label": {
+                  "en": "last 7 days",
+                  "sv": "senaste 7 dagarna"
+                }
+              },
+              {
+                "id": "30",
+                "label": {
+                  "en": "last 30 days",
+                  "sv": "senaste 30 dagarna"
+                }
+              },
+              {
+                "id": "90",
+                "label": {
+                  "en": "last 90 days",
+                  "sv": "senaste 90 dagarna"
+                }
+              },
+              {
+                "id": "365",
+                "label": {
+                  "en": "last 365 days",
+                  "sv": "senaste 365 dagarna"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "count",
+            "type": "number",
+            "title": {
+              "en": "Number of weighings",
+              "sv": "Antal vägningar"
+            },
+            "example": 6
+          },
+          {
+            "name": "average",
+            "type": "number",
+            "title": {
+              "en": "Average (kg)",
+              "sv": "Medel (kg)"
+            },
+            "example": 80.1
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "title": {
+              "en": "Lowest (kg)",
+              "sv": "Lägsta (kg)"
+            },
+            "example": 79.4
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "title": {
+              "en": "Highest (kg)",
+              "sv": "Högsta (kg)"
+            },
+            "example": 80.9
+          },
+          {
+            "name": "change",
+            "type": "number",
+            "title": {
+              "en": "Change in period (kg)",
+              "sv": "Ändring under perioden (kg)"
+            },
+            "example": -1.2
+          },
+          {
+            "name": "latest",
+            "type": "number",
+            "title": {
+              "en": "Latest (kg)",
+              "sv": "Senaste (kg)"
+            },
+            "example": 79.6
+          }
+        ]
+      },
+      {
+        "id": "delete_last_weighing",
+        "title": {
+          "en": "Delete last weighing",
+          "sv": "Ta bort senaste vägningen"
+        },
+        "hint": {
+          "en": "Removes it from the history and restores the previous values.",
+          "sv": "Tar bort den ur historiken och återställer föregående värden."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          }
+        ]
+      },
+      {
+        "id": "export_history",
+        "title": {
+          "en": "Export weighing history",
+          "sv": "Exportera vägningshistorik"
+        },
+        "titleFormatted": {
+          "en": "Export weighing history as [[format]]",
+          "sv": "Exportera vägningshistorik som [[format]]"
+        },
+        "hint": {
+          "en": "Gives the whole history as a text token, e.g. to send by e-mail or to a webhook as a backup.",
+          "sv": "Ger hela historiken som en text-token, t.ex. för att mejla den eller skicka till en webhook som backup."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=person"
+          },
+          {
+            "type": "dropdown",
+            "name": "format",
+            "title": {
+              "en": "Format",
+              "sv": "Format"
+            },
+            "values": [
+              {
+                "id": "json",
+                "label": {
+                  "en": "JSON (full backup)",
+                  "sv": "JSON (full backup)"
+                }
+              },
+              {
+                "id": "csv",
+                "label": {
+                  "en": "CSV (spreadsheet)",
+                  "sv": "CSV (kalkylark)"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "data",
+            "type": "string",
+            "title": {
+              "en": "History",
+              "sv": "Historik"
+            },
+            "example": "time,weight_kg,impedance,body_fat_pct"
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "title": {
+              "en": "Number of weighings",
+              "sv": "Antal vägningar"
+            },
+            "example": 120
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "id": "scale",
+      "name": {
+        "en": "Scale",
+        "sv": "Våg"
+      },
+      "class": "sensor",
+      "platforms": [
+        "local"
+      ],
+      "capabilities": [
+        "measure_weight",
+        "last_person",
+        "last_weighing",
+        "measure_unassigned",
+        "unassigned_latest",
+        "scale_last_seen"
+      ],
+      "pair": [
+        {
+          "id": "find"
+        }
+      ],
+      "capabilitiesOptions": {
+        "measure_weight": {
+          "units": {
+            "en": "kg"
+          },
+          "decimals": 1
+        }
+      }
+    },
+    {
+      "id": "person",
+      "name": {
+        "en": "Person",
+        "sv": "Person"
+      },
+      "class": "sensor",
+      "platforms": [
+        "local"
+      ],
+      "capabilities": [
+        "measure_weight",
+        "measure_weight_change",
+        "measure_weight_avg",
+        "measure_weight_trend",
+        "measure_days_since_weighing",
+        "measure_bmi",
+        "measure_ffmi",
+        "measure_body_fat",
+        "measure_muscle_mass",
+        "measure_energy_need",
+        "last_weighing"
+      ],
+      "pair": [
+        {
+          "id": "weigh"
+        }
+      ],
+      "settings": [
+        {
+          "id": "height",
+          "type": "number",
+          "label": {
+            "en": "Height",
+            "sv": "Längd"
+          },
+          "value": 175,
+          "min": 100,
+          "max": 230,
+          "units": {
+            "en": "cm",
+            "sv": "cm"
+          }
+        },
+        {
+          "id": "birthdate",
+          "type": "text",
+          "label": {
+            "en": "Birth date (YYYY-MM-DD)",
+            "sv": "Födelsedatum (ÅÅÅÅ-MM-DD)"
+          },
+          "value": "1985-01-01"
+        },
+        {
+          "id": "sex",
+          "type": "dropdown",
+          "label": {
+            "en": "Sex",
+            "sv": "Kön"
+          },
+          "value": "male",
+          "values": [
+            {
+              "id": "male",
+              "label": {
+                "en": "Male",
+                "sv": "Man"
+              }
+            },
+            {
+              "id": "female",
+              "label": {
+                "en": "Female",
+                "sv": "Kvinna"
+              }
+            }
+          ]
+        },
+        {
+          "id": "activity",
+          "type": "dropdown",
+          "label": {
+            "en": "Activity level",
+            "sv": "Aktivitetsnivå"
+          },
+          "value": "moderate",
+          "hint": {
+            "en": "Used for the daily energy need. Does not change BMI.",
+            "sv": "Används för dagligt energibehov. Påverkar inte BMI."
+          },
+          "values": [
+            {
+              "id": "sedentary",
+              "label": {
+                "en": "Relaxed – little exercise",
+                "sv": "Lugn – lite motion"
+              }
+            },
+            {
+              "id": "light",
+              "label": {
+                "en": "Light – some exercise",
+                "sv": "Lätt – lite träning"
+              }
+            },
+            {
+              "id": "moderate",
+              "label": {
+                "en": "Moderate – exercise regularly",
+                "sv": "Måttlig – tränar regelbundet"
+              }
+            },
+            {
+              "id": "active",
+              "label": {
+                "en": "Active – exercise most days",
+                "sv": "Aktiv – tränar de flesta dagar"
+              }
+            },
+            {
+              "id": "very_active",
+              "label": {
+                "en": "Very active – hard training or a physical job",
+                "sv": "Mycket aktiv – hård träning eller fysiskt jobb"
+              }
+            }
+          ]
+        },
+        {
+          "id": "target_weight",
+          "type": "number",
+          "label": {
+            "en": "Target weight (0 = none)",
+            "sv": "Målvikt (0 = ingen)"
+          },
+          "value": 0,
+          "min": 0,
+          "max": 250,
+          "units": {
+            "en": "kg",
+            "sv": "kg"
+          },
+          "hint": {
+            "en": "Set automatically to your first weighing (= keep your weight). Change it to aim for a different weight.",
+            "sv": "Sätts automatiskt till din första vägning (= håll vikten). Ändra den om du vill nå en annan vikt."
+          }
+        },
+        {
+          "id": "target_fat",
+          "type": "number",
+          "label": {
+            "en": "Target body fat (0 = none)",
+            "sv": "Mål kroppsfett (0 = inget)"
+          },
+          "value": 0,
+          "min": 0,
+          "max": 60,
+          "units": {
+            "en": "%",
+            "sv": "%"
+          }
+        },
+        {
+          "type": "group",
+          "id": "weight_alarm_group",
+          "label": {
+            "en": "Weight alarm",
+            "sv": "Viktlarm"
+          },
+          "children": [
+            {
+              "id": "weight_alarm",
+              "type": "checkbox",
+              "value": false,
+              "label": {
+                "en": "Alarm on under- or overweight",
+                "sv": "Larm vid under- eller övervikt"
+              },
+              "hint": {
+                "en": "Based on BMI (WHO adult limits). Not used under 18 years. BMI can be misleading for very muscular people.",
+                "sv": "Bygger på BMI (WHO:s gränser för vuxna). Används inte under 18 år. BMI kan slå fel för mycket muskulösa personer."
+              }
+            },
+            {
+              "id": "alarm_bmi_low",
+              "type": "number",
+              "value": 18.5,
+              "min": 10,
+              "max": 30,
+              "step": 0.5,
+              "label": {
+                "en": "Alarm below BMI",
+                "sv": "Larm under BMI"
+              },
+              "hint": {
+                "en": "18.5 = underweight",
+                "sv": "18,5 = undervikt"
+              }
+            },
+            {
+              "id": "alarm_bmi_high",
+              "type": "number",
+              "value": 25,
+              "min": 18,
+              "max": 50,
+              "step": 0.5,
+              "label": {
+                "en": "Alarm from BMI",
+                "sv": "Larm från BMI"
+              },
+              "hint": {
+                "en": "25 = overweight, 30 = obesity",
+                "sv": "25 = övervikt, 30 = fetma"
+              }
+            }
+          ]
+        },
+        {
+          "id": "value_set",
+          "type": "radio",
+          "label": {
+            "en": "Values to show",
+            "sv": "Värden som visas"
+          },
+          "value": "standard",
+          "hint": {
+            "en": "Weight is always shown; target values appear when a target is set. All values are always available as flow tokens.",
+            "sv": "Vikt visas alltid; målvärden visas när ett mål är satt. Alla värden finns alltid som tokens i flows."
+          },
+          "values": [
+            {
+              "id": "standard",
+              "label": {
+                "en": "Standard (most used)",
+                "sv": "Standard (de vanligaste)"
+              }
+            },
+            {
+              "id": "all",
+              "label": {
+                "en": "All, including advanced estimates",
+                "sv": "Alla, även avancerade uppskattningar"
+              }
+            },
+            {
+              "id": "custom",
+              "label": {
+                "en": "Custom – choose below",
+                "sv": "Anpassat – välj nedan"
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "id": "custom_values",
+          "label": {
+            "en": "Custom values (used when \"Custom\" is chosen above)",
+            "sv": "Anpassade värden (gäller när \"Anpassat\" är valt ovan)"
+          },
+          "children": [
+            {
+              "id": "show_weight_change",
+              "type": "checkbox",
+              "label": {
+                "en": "Change since last",
+                "sv": "Ändring sedan förra"
+              },
+              "value": true
+            },
+            {
+              "id": "show_weight_avg_7d",
+              "type": "checkbox",
+              "label": {
+                "en": "Average 7 days",
+                "sv": "Snitt 7 dagar"
+              },
+              "value": true
+            },
+            {
+              "id": "show_weight_trend",
+              "type": "checkbox",
+              "label": {
+                "en": "Trend",
+                "sv": "Trend"
+              },
+              "value": true
+            },
+            {
+              "id": "show_days_since_weighing",
+              "type": "checkbox",
+              "label": {
+                "en": "Days since weighing",
+                "sv": "Dagar sedan vägning"
+              },
+              "value": true
+            },
+            {
+              "id": "show_bmi",
+              "type": "checkbox",
+              "label": {
+                "en": "BMI",
+                "sv": "BMI"
+              },
+              "value": true
+            },
+            {
+              "id": "show_bmi_category",
+              "type": "checkbox",
+              "label": {
+                "en": "BMI category",
+                "sv": "BMI-kategori"
+              },
+              "value": true
+            },
+            {
+              "id": "show_ffmi",
+              "type": "checkbox",
+              "label": {
+                "en": "FFMI (fat-free mass index)",
+                "sv": "FFMI (fettfritt massindex)"
+              },
+              "value": true
+            },
+            {
+              "id": "show_body_fat",
+              "type": "checkbox",
+              "label": {
+                "en": "Body fat",
+                "sv": "Kroppsfett"
+              },
+              "value": true
+            },
+            {
+              "id": "show_muscle_mass",
+              "type": "checkbox",
+              "label": {
+                "en": "Muscle mass",
+                "sv": "Muskelmassa"
+              },
+              "value": true
+            },
+            {
+              "id": "show_energy_need",
+              "type": "checkbox",
+              "label": {
+                "en": "Daily energy need",
+                "sv": "Dagligt energibehov"
+              },
+              "value": true
+            },
+            {
+              "id": "show_last_weighing",
+              "type": "checkbox",
+              "label": {
+                "en": "Last weighing",
+                "sv": "Senaste vägning"
+              },
+              "value": true
+            },
+            {
+              "id": "show_body_water",
+              "type": "checkbox",
+              "label": {
+                "en": "Body water",
+                "sv": "Vätska"
+              },
+              "value": false
+            },
+            {
+              "id": "show_bone_mass",
+              "type": "checkbox",
+              "label": {
+                "en": "Bone mass",
+                "sv": "Benmassa"
+              },
+              "value": false
+            },
+            {
+              "id": "show_protein",
+              "type": "checkbox",
+              "label": {
+                "en": "Protein",
+                "sv": "Protein"
+              },
+              "value": false
+            },
+            {
+              "id": "show_visceral_fat",
+              "type": "checkbox",
+              "label": {
+                "en": "Visceral fat",
+                "sv": "Visceralt fett"
+              },
+              "value": false
+            },
+            {
+              "id": "show_bmr",
+              "type": "checkbox",
+              "label": {
+                "en": "Basal metabolism",
+                "sv": "Basalmetabolism"
+              },
+              "value": false
+            },
+            {
+              "id": "show_metabolic_age",
+              "type": "checkbox",
+              "label": {
+                "en": "Metabolic age",
+                "sv": "Metabolisk ålder"
+              },
+              "value": false
+            },
+            {
+              "id": "show_impedance",
+              "type": "checkbox",
+              "label": {
+                "en": "Impedance",
+                "sv": "Impedans"
+              },
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": "scale_address",
+          "type": "text",
+          "label": {
+            "en": "Scale address (empty = any scale)",
+            "sv": "Vågens adress (tom = alla vågar)"
+          },
+          "hint": {
+            "en": "Set automatically from the scale device.",
+            "sv": "Sätts automatiskt från vågenheten."
+          },
+          "value": ""
+        }
+      ],
+      "capabilitiesOptions": {
+        "button.claim": {
+          "maintenanceAction": false,
+          "title": {
+            "en": "This was me",
+            "sv": "Det var jag"
+          },
+          "desc": {
+            "en": "Takes the latest weighing that was not recognised.",
+            "sv": "Tar den senaste vägningen som inte kändes igen."
+          }
+        },
+        "measure_weight": {
+          "units": {
+            "en": "kg"
+          },
+          "decimals": 1
+        }
+      }
+    }
+  ],
+  "widgets": {
+    "weight_chart": {
+      "id": "weight_chart",
+      "name": {
+        "en": "Weight chart",
+        "sv": "Viktkurva"
+      },
+      "height": 210,
+      "settings": [
+        {
+          "id": "person",
+          "type": "autocomplete",
+          "title": {
+            "en": "Person",
+            "sv": "Person"
+          }
+        },
+        {
+          "id": "days",
+          "type": "dropdown",
+          "title": {
+            "en": "Period",
+            "sv": "Period"
+          },
+          "value": "30",
+          "values": [
+            {
+              "id": "30",
+              "title": {
+                "en": "30 days",
+                "sv": "30 dagar"
+              }
+            },
+            {
+              "id": "90",
+              "title": {
+                "en": "90 days",
+                "sv": "90 dagar"
+              }
+            },
+            {
+              "id": "365",
+              "title": {
+                "en": "1 year",
+                "sv": "1 år"
+              }
+            }
+          ]
+        }
+      ],
+      "api": {
+        "getData": {
+          "method": "GET",
+          "path": "/"
+        }
+      }
+    }
+  },
+  "api": {
+    "listPersons": {
+      "method": "GET",
+      "path": "/persons"
+    },
+    "exportHistory": {
+      "method": "GET",
+      "path": "/export"
+    },
+    "importHistory": {
+      "method": "POST",
+      "path": "/import"
+    },
+    "listUnassigned": {
+      "method": "GET",
+      "path": "/unassigned"
+    },
+    "assignWeighing": {
+      "method": "POST",
+      "path": "/assign"
+    },
+    "discardWeighing": {
+      "method": "POST",
+      "path": "/discard"
+    }
+  }
+}

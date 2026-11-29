@@ -1,0 +1,291 @@
+'use strict';
+
+const Homey = require('homey');
+const crypto = require('crypto');
+const { parseBodyScale } = require('./lib/parser');
+const { t } = require('./lib/i18n');
+const {
+  matchWeight, mergeUnknown, compactUnknown, removeRepeats,
+} = require('./lib/matching');
+
+const SCAN_MS = 8000;       // length of each BLE scan
+const PAUSE_MS = 1000;      // pause between scans
+const ERROR_PAUSE_MS = 30000;
+const IMPEDANCE_WAIT_MS = 15000; // how long to wait for impedance after a stable weight
+const REPEAT_WINDOW_MS = 3 * 60 * 1000;
+const HOURLY_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOURLY_MS;
+const SEEN_UPDATE_MS = 60 * 1000;
+const UNASSIGNED_MAX = 20;
+const UNASSIGNED_KEEP_MS = DAY_MS; // unknown weighings (e.g. guests) disappear after 24 h
+
+const isBodyCompUuid = (uuid) => {
+  const u = String(uuid || '').toLowerCase().replace(/-/g, '');
+  return u === '181b' || u.startsWith('0000181b');
+};
+
+class MiBodyScaleApp extends Homey.App {
+
+  async onInit() {
+    this.pending = new Map();   // key -> { measurement, timer }
+    // Recently finalized keys (dedupe). Persisted: the scale keeps broadcasting its last
+    // weighing, which would otherwise be registered again after every app restart.
+    this.handled = this.homey.settings.get('handledKeys') || [];
+    this.lastFinal = null;      // { t, weight } of the last finalized weighing
+    this.pairingListeners = new Set();
+    this.lastSeenUpdate = 0;
+    this.unassignedTrigger = this.homey.flow.getTriggerCard('unassigned_weighing');
+    this.running = true;
+
+    // "Scale not heard for X days" – the scale reports no battery level, so silence
+    // is the best sign of empty batteries.
+    this.lastHeard = this.homey.settings.get('scaleLastHeard') || Date.now();
+    this.lastSilentCheck = this.homey.settings.get('scaleLastSilentCheck') || Date.now();
+    this.scaleSilentTrigger = this.homey.flow.getTriggerCard('scale_silent')
+      .registerRunListener(async (args, state) => state.prevDays < args.days && state.days >= args.days);
+    this.homey.setInterval(() => this.checkScaleSilent().catch(this.error), HOURLY_MS);
+    this.homey.setInterval(() => this.pruneUnassigned().catch(this.error), HOURLY_MS);
+
+    // Dashboard widget: pick a person.
+    this.homey.dashboards.getWidget('weight_chart')
+      .registerSettingAutocompleteListener('person', async (query) => {
+        const q = String(query || '').toLowerCase();
+        return this.getPersons()
+          .map((d) => ({ name: d.getName(), id: d.getData().id }))
+          .filter((p) => p.name.toLowerCase().includes(q));
+      });
+
+    // Older versions could store many repeats of the same unknown weighing.
+    const compacted = compactUnknown(this.getUnassigned());
+    if (compacted.length !== this.getUnassigned().length) this.homey.settings.set('unassigned', compacted);
+
+    this.log('Mi Body Composition Scale app started, scanning BLE');
+    this.scanLoop().catch((err) => this.error('Scan loop crashed', err));
+  }
+
+  async onUninit() {
+    this.running = false;
+    for (const p of this.pending.values()) this.homey.clearTimeout(p.timer);
+  }
+
+  getPersons() {
+    return this.homey.drivers.getDriver('person').getDevices();
+  }
+
+  getScales() {
+    return this.homey.drivers.getDriver('scale').getDevices();
+  }
+
+  // ---------- BLE ----------
+
+  async scanLoop() {
+    while (this.running) {
+      try {
+        const ads = await this.homey.ble.discover([], SCAN_MS);
+        for (const ad of ads) this.handleAdvertisement(ad);
+        await this.sleep(PAUSE_MS);
+      } catch (err) {
+        this.error('BLE discover failed:', err.message || err);
+        await this.sleep(ERROR_PAUSE_MS);
+      }
+    }
+  }
+
+  sleep(ms) {
+    return new Promise((resolve) => this.homey.setTimeout(resolve, ms));
+  }
+
+  handleAdvertisement(ad) {
+    const entries = Array.isArray(ad.serviceData) ? ad.serviceData : [];
+    const entry = entries.find((sd) => isBodyCompUuid(sd.uuid));
+    if (!entry || !entry.data) return;
+    const address = String(ad.address || ad.uuid || '').toLowerCase();
+    this.markSeen(address);
+
+    const m = parseBodyScale(Buffer.from(entry.data));
+    if (!m || !m.isStabilized || m.weight <= 0) return;
+    m.address = address;
+
+    const d = m.date;
+    const key = m.isDateInvalid
+      ? `nodate|${m.weightRaw}|${Math.floor(Date.now() / 120000)}`
+      : `${d.year}-${d.month}-${d.day} ${d.hour}:${d.minute}:${d.second}|${m.weightRaw}`;
+    if (this.handled.includes(key)) return;
+
+    if (m.impedance) {
+      this.finalize(key, m);
+      return;
+    }
+    if (!this.pending.has(key)) {
+      this.log(`Stable weight ${m.weight} kg, waiting for impedance…`);
+      const timer = this.homey.setTimeout(() => this.finalize(key, m), IMPEDANCE_WAIT_MS);
+      this.pending.set(key, { m, timer });
+    }
+  }
+
+  /** Any packet from the scale counts as "alive" (used for the silence alarm and the scale device). */
+  markSeen(address) {
+    const now = Date.now();
+    this.lastHeard = now;
+    if (now - this.lastSeenUpdate < SEEN_UPDATE_MS) return;
+    this.lastSeenUpdate = now;
+    for (const scale of this.getScales()) {
+      if (scale.matchesAddress(address)) scale.setSeen(now).catch(this.error);
+    }
+  }
+
+  async checkScaleSilent(now = Date.now()) {
+    const prevCheck = this.lastSilentCheck;
+    this.lastSilentCheck = now;
+    this.homey.settings.set('scaleLastSilentCheck', now);
+    this.homey.settings.set('scaleLastHeard', this.lastHeard);
+    const days = (now - this.lastHeard) / DAY_MS;
+    const prevDays = (prevCheck - this.lastHeard) / DAY_MS;
+    await this.scaleSilentTrigger.trigger({ days_silent: Math.floor(days) }, { days, prevDays });
+  }
+
+  finalize(key, m) {
+    if (this.handled.includes(key)) return;
+    const p = this.pending.get(key);
+    if (p) this.homey.clearTimeout(p.timer);
+    this.pending.delete(key);
+    this.handled.push(key);
+    if (this.handled.length > 50) this.handled.shift();
+    this.homey.settings.set('handledKeys', this.handled);
+
+    // The scale sometimes re-broadcasts a finished weighing without impedance
+    // shortly afterwards; ignore that echo.
+    const last = this.lastFinal;
+    if (!m.impedance && last && Date.now() - last.t < REPEAT_WINDOW_MS && Math.abs(last.weight - m.weight) <= 0.2) {
+      this.log(`Ignoring repeat of ${m.weight} kg without impedance`);
+      return;
+    }
+    this.lastFinal = { t: Date.now(), weight: m.weight };
+    m.t = Date.now();
+
+    this.log(`Weighing: ${m.weight} kg, impedance ${m.impedance ?? '-'}, scale ${m.address}`);
+
+    // Pairing wizards waiting for a weighing. A person wizard takes the weighing for the new
+    // person; the scale wizard only looks at it, so it is still assigned as usual.
+    let consumed = false;
+    for (const listener of this.pairingListeners) consumed = listener(m) || consumed;
+    this.pairingListeners.clear();
+    if (consumed) return;
+
+    this.dispatch(m).catch((err) => this.error('Dispatch failed', err));
+  }
+
+  /**
+   * Resolves with the next finalized weighing (used by the pairing wizards).
+   * `consume`: the weighing is used by the wizard and not assigned to anyone else.
+   */
+  waitForWeighing(timeoutMs, { consume = true } = {}) {
+    return new Promise((resolve, reject) => {
+      const listener = (m) => { this.homey.clearTimeout(timer); resolve(m); return consume; };
+      const timer = this.homey.setTimeout(() => {
+        this.pairingListeners.delete(listener);
+        reject(new Error(this.homey.__('errors.no_weighing_found')));
+      }, timeoutMs);
+      this.pairingListeners.add(listener);
+    });
+  }
+
+  // ---------- assigning weighings to persons ----------
+
+  /** The person's reference weight: latest weighing, or the approximate weight given when added. */
+  referenceWeight(person) {
+    const last = person.getLastEntry();
+    if (last) return last.w;
+    const approx = person.getStoreValue('approx_weight');
+    return approx > 0 ? approx : null;
+  }
+
+  /** Finds the person by nearest reference weight (see lib/matching.js). Null when unknown or ambiguous. */
+  findPerson(m) {
+    const persons = this.getPersons().filter((dev) => {
+      const scale = String(dev.getSettings().scale_address || '').trim().toLowerCase();
+      return !scale || !m.address || scale === m.address;
+    });
+    const result = matchWeight(m.weight, persons.map((p) => ({ id: p, ref: this.referenceWeight(p) })));
+    if (result.reason === 'ambiguous') {
+      this.log(`Ambiguous weighing ${m.weight} kg: ${result.candidates.map((p) => p.getName()).join(', ')}`);
+    }
+    return result.id;
+  }
+
+  async dispatch(m) {
+    const person = this.findPerson(m);
+    if (!person) {
+      this.log('No person matched this weight; saved as unassigned');
+      await this.addUnassigned(m);
+      await this.unassignedTrigger.trigger({ weight: m.weight, impedance: m.impedance || 0 }).catch(this.error);
+      await this.notifyScales(m, null);
+      return;
+    }
+    await person.applyMeasurement(m, m.t);
+    await this.notifyScales(m, person);
+    this.homey.api.realtime('weighing', { device: person.getData().id });
+  }
+
+  async notifyScales(m, person) {
+    for (const scale of this.getScales()) {
+      if (scale.matchesAddress(m.address)) {
+        await scale.showWeighing(m, person ? person.getName() : null).catch(this.error);
+      }
+    }
+  }
+
+  getUnassigned() {
+    const cutoff = Date.now() - UNASSIGNED_KEEP_MS;
+    return (this.homey.settings.get('unassigned') || []).filter((u) => u.t >= cutoff);
+  }
+
+  async saveUnassigned(list) {
+    this.homey.settings.set('unassigned', list);
+    for (const scale of this.getScales()) await scale.showUnassigned(list).catch(this.error);
+    // The "This was me" button is shown on the persons only while there is something to take.
+    for (const person of this.getPersons()) await person.syncCapabilities().catch(this.error);
+    this.homey.api.realtime('unassigned', { count: list.length });
+  }
+
+  async addUnassigned(m) {
+    const u = {
+      id: crypto.randomUUID(), t: m.t || Date.now(), w: m.weight, imp: m.impedance || null, address: m.address || '',
+    };
+    const { list, merged } = mergeUnknown(this.getUnassigned(), u);
+    await this.saveUnassigned(list.slice(-UNASSIGNED_MAX));
+    if (!merged) {
+      // Repeats of the same weighing (same weight within minutes) only notify once.
+      await this.homey.notifications.createNotification({
+        excerpt: t(this.homey, 'notify.unknown', { weight: m.weight.toFixed(1) }),
+      }).catch(this.error);
+    }
+  }
+
+  /** Gives an unassigned weighing (by id, or the latest when no id) to a person. */
+  async assignWeighing(person, id = null) {
+    const list = this.getUnassigned();
+    const idx = id ? list.findIndex((u) => u.id === id) : list.length - 1;
+    if (idx < 0) throw new Error(this.homey.__('errors.no_unassigned'));
+    const u = list[idx];
+    await person.claimWeighing({ weight: u.w, impedance: u.imp, address: u.address }, u.t);
+    // Repeats of the same weighing are the same person – remove them too.
+    await this.saveUnassigned(removeRepeats(list, u));
+    this.homey.api.realtime('weighing', { device: person.getData().id });
+    return { person: person.getName(), weight: u.w };
+  }
+
+  /** Drops expired unknown weighings from storage (getUnassigned already hides them). */
+  async pruneUnassigned() {
+    const stored = this.homey.settings.get('unassigned') || [];
+    const live = this.getUnassigned();
+    if (live.length !== stored.length) await this.saveUnassigned(live);
+  }
+
+  async discardWeighing(id) {
+    await this.saveUnassigned(this.getUnassigned().filter((u) => u.id !== id));
+  }
+
+}
+
+module.exports = MiBodyScaleApp;

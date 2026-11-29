@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+<style>
+  .mbs [hidden] { display: none !important; }
+  .mbs textarea { width: 100%; min-height: 140px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; box-sizing: border-box; }
+  .mbs .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .mbs .msg { margin: 10px 0; padding: 10px; border-radius: 8px; background: rgba(46, 158, 91, 0.12); }
+  .mbs .msg.error { background: rgba(217, 83, 79, 0.12); }
+  .mbs .hint { opacity: 0.7; font-size: 0.9em; margin: 4px 0 10px; }
+</style>
+</head>
+<body class="mbs">
+  <h1 class="homey-title" data-i18n="settings.title"></h1>
+  <p class="homey-subtitle" data-i18n="settings.intro"></p>
+
+  <div id="none" class="hint" data-i18n="settings.no_persons" hidden></div>
+
+  <div id="main" hidden>
+    <fieldset class="homey-form-fieldset" id="unassignedBox">
+      <legend class="homey-form-legend" data-i18n="settings.unassigned"></legend>
+      <div class="hint" data-i18n="settings.unassigned_hint"></div>
+      <div id="unassignedList"></div>
+      <div class="hint" id="unassignedNone" data-i18n="settings.unassigned_none" hidden></div>
+    </fieldset>
+
+    <fieldset class="homey-form-fieldset">
+      <div class="homey-form-group">
+        <label class="homey-form-label" for="person" data-i18n="settings.person"></label>
+        <select class="homey-form-select" id="person"></select>
+      </div>
+    </fieldset>
+
+    <fieldset class="homey-form-fieldset">
+      <legend class="homey-form-legend" data-i18n="settings.export"></legend>
+      <div class="hint" data-i18n="settings.export_hint"></div>
+      <div class="buttons">
+        <button class="homey-button-secondary-small" id="exportJson" data-i18n="settings.export_json"></button>
+        <button class="homey-button-secondary-small" id="exportCsv" data-i18n="settings.export_csv"></button>
+      </div>
+      <div id="exportBox" hidden>
+        <textarea class="homey-form-textarea" id="exportText" readonly></textarea>
+        <div class="buttons">
+          <button class="homey-button-secondary-small" id="copy" data-i18n="settings.copy"></button>
+          <button class="homey-button-secondary-small" id="download" data-i18n="settings.download"></button>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="homey-form-fieldset">
+      <legend class="homey-form-legend" data-i18n="settings.import"></legend>
+      <div class="hint" data-i18n="settings.import_hint"></div>
+      <div class="homey-form-group">
+        <label class="homey-form-label" for="file" data-i18n="settings.choose_file"></label>
+        <input class="homey-form-input" type="file" id="file" accept=".json,.csv,.txt,text/csv,application/json" />
+      </div>
+      <textarea class="homey-form-textarea" id="importText"></textarea>
+      <div class="homey-form-group">
+        <label class="homey-form-label" for="mode" data-i18n="settings.mode"></label>
+        <select class="homey-form-select" id="mode">
+          <option value="merge" data-i18n="settings.mode_merge"></option>
+          <option value="replace" data-i18n="settings.mode_replace"></option>
+        </select>
+      </div>
+      <button class="homey-button-primary-full" id="import" data-i18n="settings.import_button"></button>
+    </fieldset>
+
+    <div id="msg" class="msg" hidden></div>
+  </div>
+
+<script type="text/javascript">
+  function onHomeyReady(Homey) {
+    const $ = (id) => document.getElementById(id);
+    // Placeholders are filled in here, whatever syntax the runtime supports.
+    const tr = (key, vars = {}) => String(Homey.__(key)).replace(/{{\s*(\w+)\s*}}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+    const api = (method, path, body) => new Promise((resolve, reject) => {
+      Homey.api(method, path, body, (err, result) => (err ? reject(err) : resolve(result)));
+    });
+    const showMsg = (text, isError) => {
+      $('msg').textContent = text;
+      $('msg').classList.toggle('error', Boolean(isError));
+      $('msg').hidden = false;
+    };
+    let persons = [];
+    let lastExport = null;
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = Homey.__(el.dataset.i18n); });
+    $('importText').placeholder = Homey.__('settings.paste_here');
+
+    const selected = () => persons.find((p) => p.id === $('person').value);
+
+    async function loadPersons() {
+      persons = await api('GET', '/persons');
+      const current = $('person').value;
+      $('person').innerHTML = '';
+      for (const p of persons) {
+        const o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = `${p.name} – ${tr('settings.weighings', { count: p.count })}`;
+        $('person').appendChild(o);
+      }
+      if (current) $('person').value = current;
+      $('none').hidden = persons.length > 0;
+      $('main').hidden = persons.length === 0;
+    }
+
+    async function loadUnassigned() {
+      const list = await api('GET', '/unassigned');
+      const box = $('unassignedList');
+      box.innerHTML = '';
+      $('unassignedNone').hidden = list.length > 0;
+      for (const u of list) {
+        const row = document.createElement('div');
+        row.className = 'buttons';
+        row.style.alignItems = 'center';
+        const label = document.createElement('span');
+        label.style.flex = '1 1 100%';
+        label.textContent = `${u.w.toFixed(1)} kg · ${new Date(u.t).toLocaleString()}${u.imp ? ` · ${u.imp} Ω` : ''}`;
+        const sel = document.createElement('select');
+        sel.className = 'homey-form-select';
+        sel.style.flex = '1';
+        for (const p of persons) {
+          const o = document.createElement('option');
+          o.value = p.id; o.textContent = p.name;
+          sel.appendChild(o);
+        }
+        const assign = document.createElement('button');
+        assign.className = 'homey-button-primary-small';
+        assign.textContent = Homey.__('settings.assign');
+        assign.addEventListener('click', async () => {
+          try {
+            const r = await api('POST', '/assign', { id: u.id, device: sel.value });
+            showMsg(tr('settings.assigned', r));
+            await loadPersons(); await loadUnassigned();
+          } catch (err) { showMsg(err.message || String(err), true); }
+        });
+        const discard = document.createElement('button');
+        discard.className = 'homey-button-secondary-small';
+        discard.textContent = Homey.__('settings.discard');
+        discard.addEventListener('click', async () => {
+          await api('POST', '/discard', { id: u.id }).catch((err) => showMsg(err.message || String(err), true));
+          await loadUnassigned();
+        });
+        row.append(label, sel, assign, discard);
+        box.appendChild(row);
+      }
+    }
+    Homey.on('unassigned', () => loadUnassigned().catch(() => {}));
+
+    async function doExport(format) {
+      try {
+        lastExport = await api('GET', `/export?device=${encodeURIComponent($('person').value)}&format=${format}`);
+        $('exportText').value = lastExport.data;
+        $('exportBox').hidden = false;
+      } catch (err) { showMsg(err.message || String(err), true); }
+    }
+
+    $('exportJson').addEventListener('click', () => doExport('json'));
+    $('exportCsv').addEventListener('click', () => doExport('csv'));
+    $('copy').addEventListener('click', async () => {
+      $('exportText').select();
+      try { await navigator.clipboard.writeText($('exportText').value); } catch (e) { document.execCommand('copy'); }
+      showMsg(Homey.__('settings.copied'));
+    });
+    $('download').addEventListener('click', () => {
+      if (!lastExport) return;
+      const type = lastExport.format === 'csv' ? 'text/csv' : 'application/json';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lastExport.data], { type }));
+      const date = new Date().toISOString().slice(0, 10);
+      a.download = `${lastExport.name}-${date}.${lastExport.format}`.replace(/[^\w.\-åäöÅÄÖ]/g, '_');
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+
+    $('file').addEventListener('change', () => {
+      const f = $('file').files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => { $('importText').value = reader.result; };
+      reader.readAsText(f);
+    });
+
+    $('import').addEventListener('click', async () => {
+      const p = selected();
+      if (!p) return;
+      const mode = $('mode').value;
+      const confirmed = mode !== 'replace' || await new Promise((resolve) => {
+        Homey.confirm(tr('settings.confirm_replace', { name: p.name }), 'warning', (err, ok) => resolve(!err && ok));
+      });
+      if (!confirmed) return;
+      try {
+        const r = await api('POST', '/import', { device: p.id, text: $('importText').value, mode });
+        showMsg(tr('settings.import_done', r));
+        $('importText').value = ''; $('file').value = '';
+        await loadPersons();
+      } catch (err) { showMsg(err.message || String(err), true); }
+    });
+
+    loadPersons()
+      .then(loadUnassigned)
+      .catch((err) => showMsg(err.message || String(err), true))
+      .finally(() => Homey.ready());
+  }
+</script>
+</body>
+</html>

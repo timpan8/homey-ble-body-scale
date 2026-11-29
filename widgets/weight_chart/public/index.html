@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --fg: var(--homey-text-color, #1a1a1a);
+    --muted: var(--homey-text-color-light, #7a7a7a);
+    --accent: var(--homey-color-highlight, #00a3e0);
+    --good: #2e9e5b;
+    --bad: #d9534f;
+    --grid: color-mix(in srgb, var(--fg) 12%, transparent);
+  }
+  html, body { margin: 0; padding: 0; background: transparent; color: var(--fg);
+    font-family: var(--homey-font-family, -apple-system, system-ui, sans-serif); }
+  .w { padding: 12px 14px 8px; }
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .name { font-size: 13px; color: var(--muted); }
+  .weight { font-size: 28px; font-weight: 600; line-height: 1.1; }
+  .weight small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 4px 0 6px; }
+  .stats b { color: var(--fg); font-weight: 600; }
+  .down { color: var(--good) !important; }
+  .up { color: var(--bad) !important; }
+  svg { display: block; width: 100%; height: 120px; overflow: visible; }
+  .empty, .error { font-size: 13px; color: var(--muted); padding: 24px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="w" id="root"><div class="empty" id="loading"></div></div>
+<script>
+  let T = (k) => k; // replaced by Homey.__ once Homey is ready
+  let DEC = '.';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const fmt = (v, d = 1) => (v == null ? '–' : Number(v).toFixed(d).replace('.', DEC));
+  const signed = (v, d = 1) => (v == null ? '–' : `${v > 0 ? '+' : ''}${fmt(v, d)}`);
+  const cls = (v) => (v == null || v === 0 ? '' : v < 0 ? 'down' : 'up');
+
+  function chart(points, target, days) {
+    if (points.length < 2) return `<div class="empty">${esc(T('widget.need_two'))}</div>`;
+    const W = 300; const H = 120; const P = 4;
+    const now = Date.now(); const t0 = now - days * 864e5;
+    const ws = points.map((p) => p.w).concat(target ? [target] : []);
+    let lo = Math.min(...ws); let hi = Math.max(...ws);
+    if (hi - lo < 1) { lo -= 0.5; hi += 0.5; }
+    const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    const x = (t) => P + ((t - t0) / (now - t0)) * (W - 2 * P);
+    const y = (w) => P + (1 - (w - lo) / (hi - lo)) * (H - 2 * P);
+    const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.w).toFixed(1)}`).join(' ');
+    const area = `${path} L${x(points[points.length - 1].t).toFixed(1)},${H} L${x(points[0].t).toFixed(1)},${H} Z`;
+    const last = points[points.length - 1];
+    const grid = [lo + (hi - lo) * 0.25, lo + (hi - lo) * 0.75].map((g) => `
+      <line x1="0" x2="${W}" y1="${y(g)}" y2="${y(g)}" stroke="var(--grid)" stroke-width="1"/>
+      <text x="${W}" y="${y(g) - 3}" text-anchor="end" font-size="9" fill="var(--muted)">${fmt(g)}</text>`).join('');
+    const tgt = target ? `
+      <line x1="0" x2="${W}" y1="${y(target)}" y2="${y(target)}" stroke="var(--good)" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="2" y="${y(target) - 3}" font-size="9" fill="var(--good)">${esc(T('widget.target'))} ${fmt(target)}</text>` : '';
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--accent)" stop-opacity="0.25"/>
+        <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+      ${grid}
+      <path d="${area}" fill="url(#g)"/>
+      <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      ${tgt}
+      <circle cx="${x(last.t)}" cy="${y(last.w)}" r="3" fill="var(--accent)"/>
+    </svg>`;
+  }
+
+  function render(d) {
+    const root = document.getElementById('root');
+    if (d.error) { root.innerHTML = `<div class="error">${esc(d.error)}</div>`; return; }
+    root.innerHTML = `
+      <div class="top">
+        <div><div class="name">${esc(d.name)}</div>
+          <div class="weight">${fmt(d.latest)} <small>kg</small></div></div>
+        <div class="name">${esc(d.lastWeighing)}</div>
+      </div>
+      <div class="stats">
+        <span>${esc(T('widget.since_last'))} <b class="${cls(d.change)}">${signed(d.change)} kg</b></span>
+        <span>${esc(T('widget.trend'))} <b class="${cls(d.trend)}">${signed(d.trend, 2)} ${esc(T('widget.per_week'))}</b></span>
+        <span>${esc(T('widget.avg7'))} <b>${fmt(d.avg7)} kg</b></span>
+        ${d.target ? `<span>${esc(T('widget.to_goal'))} <b>${fmt(d.toGoal)} kg</b></span>` : ''}
+        ${d.bodyFat != null ? `<span>${esc(T('widget.fat'))} <b>${fmt(d.bodyFat)} %</b></span>` : ''}
+      </div>
+      ${chart(d.points, d.target, d.days)}`;
+  }
+
+  function onHomeyReady(Homey) {
+    T = (k) => Homey.__(k);
+    DEC = (1.5).toLocaleString(navigator.language || 'en').includes(',') ? ',' : '.';
+    document.getElementById('loading').textContent = T('widget.loading');
+    const settings = Homey.getSettings();
+    const deviceId = settings.person && settings.person.id;
+    const load = async () => {
+      if (!deviceId) { render({ error: T('widget.choose_person') }); return; }
+      try {
+        render(await Homey.api('GET', `/?device=${encodeURIComponent(deviceId)}&days=${settings.days || 30}`));
+      } catch (err) {
+        render({ error: err.message || String(err) });
+      }
+    };
+    load().then(() => Homey.ready());
+    Homey.on('weighing', (data) => { if (!data || data.device === deviceId) load(); });
+    setInterval(load, 15 * 60 * 1000);
+  }
+</script>
+</body>
+</html>
