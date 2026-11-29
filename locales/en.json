@@ -38,6 +38,8 @@
     "weigh_now_waiting": "Step onto the scale now… (waiting up to 2 min)",
     "weigh_now_retry": "Tap to try again.",
     "weigh_now_first": "Step onto the scale first, or choose another option.",
+    "weigh_now_matches": "This looks like {{name}}'s weight – was it really you?",
+    "weigh_again": "Weigh again",
     "manual_weight": "Enter weight manually",
     "icon_chosen": "Chosen",
     "act_sedentary": "Relaxed",
@@ -91,7 +93,16 @@
     "unassigned_none": "No unknown weighings.",
     "assign": "Assign",
     "discard": "Delete",
-    "assigned": "{{weight}} kg assigned to {{person}}."
+    "assigned": "{{weight}} kg assigned to {{person}}.",
+    "scanning": "Bluetooth scanning",
+    "scan_hint": "Pause between scans. A longer pause leaves Homey's Bluetooth more free for other apps, but may in rare cases miss a very short weighing.",
+    "scan_pause_1": "1 s (default)",
+    "scan_pause_3": "3 s",
+    "scan_pause_5": "5 s",
+    "saved": "Saved",
+    "quiet": "Pause scanning at night (optional)",
+    "quiet_hint": "Off by default. Choose from–to (Homey's time) to stop scanning during those hours – weighings then are not registered at all.",
+    "quiet_off": "Off"
   },
   "last_weighing_locale": "en-GB",
   "scale_pair": {

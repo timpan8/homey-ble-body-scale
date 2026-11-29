@@ -5,11 +5,12 @@ const crypto = require('crypto');
 const { parseBodyScale } = require('./lib/parser');
 const { t } = require('./lib/i18n');
 const {
-  matchWeight, mergeUnknown, compactUnknown, removeRepeats,
+  matchWeight, medianImpedance, mergeUnknown, compactUnknown, removeRepeats,
 } = require('./lib/matching');
 
 const SCAN_MS = 8000;       // length of each BLE scan
-const PAUSE_MS = 1000;      // pause between scans
+const PAUSE_OPTIONS_S = [1, 3, 5]; // pause between scans (app setting "scan_pause"; 1 s = default)
+const QUIET_CHECK_MS = 60 * 1000;  // during quiet hours: check once a minute whether they are over
 const ERROR_PAUSE_MS = 30000;
 const IMPEDANCE_WAIT_MS = 15000; // how long to wait for impedance after a stable weight
 const REPEAT_WINDOW_MS = 3 * 60 * 1000;
@@ -65,6 +66,7 @@ class MiBodyScaleApp extends Homey.App {
 
   async onUninit() {
     this.running = false;
+    this.wakeScanner();
     for (const p of this.pending.values()) this.homey.clearTimeout(p.timer);
   }
 
@@ -81,14 +83,62 @@ class MiBodyScaleApp extends Homey.App {
   async scanLoop() {
     while (this.running) {
       try {
+        if (!this.scanningEnabled() || this.inQuietHours()) {
+          // Paused on purpose: the time doesn't count as "scale not heard" (battery alarm).
+          const start = Date.now();
+          await this.pausedSleep(QUIET_CHECK_MS);
+          this.lastHeard = Math.min(Date.now(), this.lastHeard + (Date.now() - start));
+          continue;
+        }
         const ads = await this.homey.ble.discover([], SCAN_MS);
         for (const ad of ads) this.handleAdvertisement(ad);
-        await this.sleep(PAUSE_MS);
+        await this.sleep(this.scanPauseMs());
       } catch (err) {
         this.error('BLE discover failed:', err.message || err);
         await this.sleep(ERROR_PAUSE_MS);
       }
     }
+  }
+
+  /**
+   * Pause between BLE scans. A longer pause leaves Homey's Bluetooth more free for other apps,
+   * at a small risk of missing a very short weighing (the scale broadcasts for several seconds).
+   */
+  scanPauseMs() {
+    const s = Number(this.homey.settings.get('scan_pause'));
+    return (PAUSE_OPTIONS_S.includes(s) ? s : PAUSE_OPTIONS_S[0]) * 1000;
+  }
+
+  /**
+   * Optional quiet hours (app settings "scan_quiet_from"/"scan_quiet_to", whole hours in Homey's
+   * time zone). Off by default – some people weigh themselves at night. from === to means off.
+   */
+  inQuietHours(now = new Date()) {
+    const from = this.homey.settings.get('scan_quiet_from');
+    const to = this.homey.settings.get('scan_quiet_to');
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from === to) return false;
+    const hour = Number(now.toLocaleString('en-GB', {
+      timeZone: this.homey.clock.getTimezone(), hour: '2-digit', hourCycle: 'h23',
+    }));
+    return from < to ? hour >= from && hour < to : hour >= from || hour < to; // e.g. 23–06 wraps midnight
+  }
+
+  /** Scanning is on unless every scale device has its on/off switched off (flows or tile). */
+  scanningEnabled() {
+    const scales = this.getScales();
+    return scales.length === 0 || scales.some((s) => s.getCapabilityValue('onoff') !== false);
+  }
+
+  /** A sleep that wakeScanner() can end early, so turning scanning on takes effect at once. */
+  pausedSleep(ms) {
+    return new Promise((resolve) => {
+      const timer = this.homey.setTimeout(() => { this.wake = null; resolve(); }, ms);
+      this.wake = () => { this.homey.clearTimeout(timer); this.wake = null; resolve(); };
+    });
+  }
+
+  wakeScanner() {
+    if (this.wake) this.wake();
   }
 
   sleep(ms) {
@@ -180,14 +230,23 @@ class MiBodyScaleApp extends Homey.App {
    * `consume`: the weighing is used by the wizard and not assigned to anyone else.
    */
   waitForWeighing(timeoutMs, { consume = true } = {}) {
-    return new Promise((resolve, reject) => {
-      const listener = (m) => { this.homey.clearTimeout(timer); resolve(m); return consume; };
-      const timer = this.homey.setTimeout(() => {
+    let listener;
+    let timer;
+    const promise = new Promise((resolve, reject) => {
+      listener = (m) => { this.homey.clearTimeout(timer); resolve(m); return consume; };
+      timer = this.homey.setTimeout(() => {
         this.pairingListeners.delete(listener);
         reject(new Error(this.homey.__('errors.no_weighing_found')));
       }, timeoutMs);
       this.pairingListeners.add(listener);
     });
+    // Closing a wizard must stop the wait – otherwise a closed wizard would still take
+    // (and lose) the next weighing. The promise then simply never settles.
+    promise.cancel = () => {
+      this.homey.clearTimeout(timer);
+      this.pairingListeners.delete(listener);
+    };
+    return promise;
   }
 
   // ---------- assigning weighings to persons ----------
@@ -200,15 +259,27 @@ class MiBodyScaleApp extends Homey.App {
     return approx > 0 ? approx : null;
   }
 
-  /** Finds the person by nearest reference weight (see lib/matching.js). Null when unknown or ambiguous. */
+  /** Median impedance of the person's latest weighings with impedance, or null. */
+  referenceImpedance(person) {
+    return medianImpedance(person.getHistory());
+  }
+
+  /**
+   * Finds the person by nearest reference weight, with impedance as tie-breaker when two
+   * persons weigh about the same (see lib/matching.js). Null when unknown or ambiguous.
+   */
   findPerson(m) {
     const persons = this.getPersons().filter((dev) => {
       const scale = String(dev.getSettings().scale_address || '').trim().toLowerCase();
       return !scale || !m.address || scale === m.address;
     });
-    const result = matchWeight(m.weight, persons.map((p) => ({ id: p, ref: this.referenceWeight(p) })));
+    const result = matchWeight(m.weight, persons.map((p) => ({
+      id: p, ref: this.referenceWeight(p), imp: this.referenceImpedance(p),
+    })), m.impedance);
     if (result.reason === 'ambiguous') {
       this.log(`Ambiguous weighing ${m.weight} kg: ${result.candidates.map((p) => p.getName()).join(', ')}`);
+    } else if (result.reason === 'impedance') {
+      this.log(`Weighing ${m.weight} kg told apart by impedance ${m.impedance} Ω: ${result.id.getName()}`);
     }
     return result.id;
   }

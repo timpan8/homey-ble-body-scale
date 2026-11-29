@@ -130,7 +130,24 @@ class PersonDriver extends Homey.Driver {
     const __ = this.homey.__.bind(this.homey);
     let profile = null;
     let captured = null;   // weighing caught by "Weigh me now"
+    let wait = null;       // the current "Weigh me now" wait, cancelled when replaced or closed
     let created = false;
+
+    const cancelWait = () => {
+      if (wait) wait.cancel();
+      wait = null;
+    };
+
+    // Name of an existing person this weighing looks like, so the view can warn.
+    const matchingName = (m) => {
+      try {
+        const person = this.homey.app.findPerson(m);
+        return person ? person.getName() : null;
+      } catch (err) {
+        this.error('Pairing person: findPerson failed', err);
+        return null;
+      }
+    };
 
     // Recent unknown weighings to choose from ("Is one of these you?"), newest first.
     const unknowns = () => this.homey.app.getUnassigned()
@@ -150,14 +167,28 @@ class PersonDriver extends Homey.Driver {
 
     // "Weigh me now": catches the next weighing for this new person, even one that would
     // otherwise be assigned to someone else. Returns at once; the result is pushed to the view.
+    // Starting again ("Weigh again") discards an earlier capture and replaces a running wait.
     session.setHandler('start_weighing', async () => {
       this.log('Pairing person: weigh me now');
-      this.homey.app.waitForWeighing(PAIR_WAIT_MS)
+      cancelWait();
+      captured = null;
+      const current = this.homey.app.waitForWeighing(PAIR_WAIT_MS);
+      wait = current;
+      current
         .then((m) => {
+          if (wait !== current) return null; // replaced meanwhile
+          wait = null;
           captured = { t: m.t || Date.now(), w: Math.round(m.weight * 100) / 100, imp: m.impedance || null, address: m.address || '' };
-          return session.emit('weighing_found', { w: captured.w, imp: captured.imp, t: captured.t });
+          const matches = matchingName(m);
+          return session.emit('weighing_found', {
+            w: captured.w, imp: captured.imp, t: captured.t, ...(matches ? { matches } : {}),
+          });
         })
-        .catch((err) => session.emit('weighing_error', err.message || String(err)).catch(() => {}));
+        .catch((err) => {
+          if (wait !== current) return;
+          wait = null;
+          session.emit('weighing_error', err.message || String(err)).catch(() => {});
+        });
       return true;
     });
 
@@ -205,6 +236,7 @@ class PersonDriver extends Homey.Driver {
     session.setHandler('view_error', async (msg) => this.error('Pairing person: VIEW ERROR', msg));
     session.setHandler('disconnect', async () => {
       this.log('Pairing person: closed, created =', created);
+      cancelWait(); // the next weighing must not go to a closed guide
       if (captured && !created) {
         await this.homey.app.addUnassigned({
           t: captured.t, weight: captured.w, impedance: captured.imp, address: captured.address,

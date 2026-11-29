@@ -15,6 +15,14 @@ class ScaleDevice extends Homey.Device {
       if (!this.hasCapability(cap)) await this.addCapability(cap).catch(this.error);
     }
     if (this.hasCapability('unassigned_count')) await this.removeCapability('unassigned_count').catch(this.error); // before 1.11
+    // Bluetooth scanning on/off – on by default. Optional: lets a flow scan only when e.g. the
+    // bathroom zone is active ("When Bathroom becomes active → Turn on Scale").
+    if (this.getCapabilityValue('onoff') == null) await this.setCapabilityValue('onoff', true).catch(this.error);
+    this.registerCapabilityListener('onoff', async (on) => {
+      this.log(`Scanning turned ${on ? 'on' : 'off'}`);
+      // The value is stored after this listener returns; wake the scan loop just after that.
+      this.homey.setTimeout(() => this.homey.app.wakeScanner(), 200);
+    });
     // "It was a guest" – removes the latest unknown weighing.
     this.registerCapabilityListener('button.guest', async () => {
       const list = this.homey.app.getUnassigned();

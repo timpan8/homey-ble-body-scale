@@ -72,16 +72,35 @@ class PersonDevice extends Homey.Device {
   }
 
   async onSettings({ newSettings, changedKeys }) {
-    if (ageFromBirthdate(newSettings.birthdate) === null) throw new Error(this.homey.__('errors.birthdate'));
-    for (const kind of ['weight', 'fat']) {
-      const t = this.targetDef(kind);
-      if (changedKeys.includes(t.setting)) await this.storeTargetDirection(kind, newSettings[t.setting]);
-    }
-    // Settings are saved after this returns; then show/hide values and recompute everything.
-    this.homey.setTimeout(async () => {
-      await this.syncCapabilities().catch(this.error);
+    if (this.age(newSettings) === null) throw new Error(this.homey.__('errors.birthdate'));
+    // Settings are saved only after this returns: until then getSettings() returns the new ones.
+    // Nothing in this path may call setSettings.
+    this._pendingSettings = newSettings;
+    try {
+      for (const kind of ['weight', 'fat']) {
+        const t = this.targetDef(kind);
+        if (changedKeys.includes(t.setting)) await this.storeTargetDirection(kind, newSettings[t.setting]);
+      }
+      // Show/hide values and recompute everything (refresh syncs the capabilities once).
       await this.refresh().catch(this.error);
-    }, 500);
+    } finally {
+      this._pendingSettings = null;
+    }
+  }
+
+  /** The settings, or the new ones while onSettings is running (before Homey saves them). */
+  getSettings() {
+    return this._pendingSettings || super.getSettings();
+  }
+
+  /** Age in years from the birthdate setting (in Homey's time zone), or null. */
+  age(s = this.getSettings()) {
+    return ageFromBirthdate(s.birthdate, new Date(), this.homey.clock.getTimezone());
+  }
+
+  /** Under 18: adult limits and the Xiaomi body composition formulas don't apply. */
+  isChild(s = this.getSettings()) {
+    return (this.age(s) ?? 35) < 18;
   }
 
   /** Does this value have something to show yet? */
@@ -95,7 +114,8 @@ class PersonDevice extends Homey.Device {
       case 'impedance': return history.some((e) => e.imp);
       case 'body_fat': case 'muscle_mass': case 'ffmi': case 'body_water': case 'bone_mass':
       case 'protein': case 'metabolic_age': case 'fat_to_goal':
-        return Boolean(this.lastFatEntry(history));
+        return !this.isChild() && Boolean(this.lastFatEntry(history));
+      case 'visceral_fat': return !this.isChild(); // adult formula
       default: return true; // BMI, BMR, energy, visceral fat, averages, dates… exist after one weighing
     }
   }
@@ -103,7 +123,7 @@ class PersonDevice extends Homey.Device {
   /** body_shape_* for the latest weighing's BMI category; null for children or without a weighing. */
   currentShape(s = this.getSettings()) {
     const last = this.getLastEntry();
-    if (!last || (ageFromBirthdate(s.birthdate) ?? 35) < 18) return null;
+    if (!last || this.isChild(s)) return null;
     const category = bmiCategory(this.metricsFor(last).bmi);
     return category ? `body_shape_${category}` : null;
   }
@@ -187,7 +207,7 @@ class PersonDevice extends Homey.Device {
   metricsFor(entry) {
     const s = this.getSettings();
     return computeMetrics({
-      weight: entry.w, height: s.height, age: ageFromBirthdate(s.birthdate) ?? 35, sex: s.sex, impedance: entry.imp,
+      weight: entry.w, height: s.height, age: this.age(s) ?? 35, sex: s.sex, impedance: entry.imp,
     });
   }
 
@@ -244,8 +264,7 @@ class PersonDevice extends Homey.Device {
   async setTarget(kind, value) {
     await this.setSettings({ [this.targetDef(kind).setting]: value });
     await this.storeTargetDirection(kind, value);
-    await this.syncCapabilities();
-    await this.updateDerivedCaps();
+    await this.updateDerivedCaps(); // also syncs the capabilities
   }
 
   /** Checks whether `cur` reaches the target (once per target). Returns the target or null. */
@@ -267,9 +286,12 @@ class PersonDevice extends Homey.Device {
 
   // ---------- derived values ----------
 
-  /** Values computed from the whole history. Sets the capabilities and returns the values. */
-  async updateDerivedCaps(now = Date.now()) {
-    await this.syncCapabilities(); // e.g. the trend appears once there is enough data
+  /**
+   * Values computed from the whole history. Sets the capabilities and returns the values.
+   * sync: false when the capabilities were synced right before (after showEntry).
+   */
+  async updateDerivedCaps(now = Date.now(), { sync = true } = {}) {
+    if (sync) await this.syncCapabilities(); // e.g. the trend appears once there is enough data
     const s = this.getSettings();
     const history = this.getHistory();
     const last = history.length ? history[history.length - 1] : null;
@@ -302,7 +324,7 @@ class PersonDevice extends Homey.Device {
 
   /** 'under' | 'over' | 'ok' against the alarm limits (adults only – children are always 'ok'). */
   weightRange(bmi, s = this.getSettings()) {
-    if (bmi == null || (ageFromBirthdate(s.birthdate) ?? 35) < 18) return 'ok';
+    if (bmi == null || this.isChild(s)) return 'ok';
     const low = s.alarm_bmi_low > 0 ? s.alarm_bmi_low : 18.5;
     const high = s.alarm_bmi_high > 0 ? s.alarm_bmi_high : 25;
     if (bmi < low) return 'under';
@@ -330,14 +352,16 @@ class PersonDevice extends Homey.Device {
 
     await this.setStoreValue('history', addEntry(history, entry));
     const values = await this.showEntry(entry, prev);
-    const derived = await this.updateDerivedCaps(t);
+    const derived = await this.updateDerivedCaps(t, { sync: false }); // showEntry just synced
     this.log(`Measurement applied to ${this.getName()}: ${entry.w} kg`);
 
     const { driver } = this;
     const fire = (card, tokens, state) => card.trigger(this, tokens, state).catch(this.error);
     const tok = (v) => (v == null ? 0 : v);
+    const child = this.isChild();
+    const body = (v) => (child ? 0 : tok(v)); // adult formulas: 0 for children
 
-    // Every value we have, as tokens. Body values are 0 when no impedance was measured.
+    // Every value we have, as tokens. Body values are 0 without impedance (and for children).
     await fire(driver.weighingTrigger, {
       weight: entry.w,
       weight_change: tok(values.weight_change),
@@ -347,14 +371,14 @@ class PersonDevice extends Homey.Device {
       bmi: tok(values.bmi),
       bmr: tok(values.bmr),
       energy_need: tok(values.energy_need),
-      visceral_fat: tok(values.visceral_fat),
-      body_fat: tok(values.body_fat),
-      body_water: tok(values.body_water),
-      muscle_mass: tok(values.muscle_mass),
-      bone_mass: tok(values.bone_mass),
-      protein: tok(values.protein),
-      metabolic_age: tok(values.metabolic_age),
-      ffmi: tok(values.ffmi),
+      visceral_fat: body(values.visceral_fat),
+      body_fat: body(values.body_fat),
+      body_water: body(values.body_water),
+      muscle_mass: body(values.muscle_mass),
+      bone_mass: body(values.bone_mass),
+      protein: body(values.protein),
+      metabolic_age: body(values.metabolic_age),
+      ffmi: body(values.ffmi),
       impedance: entry.imp || 0,
       has_impedance: Boolean(entry.imp),
       person: this.getName(),
@@ -415,8 +439,8 @@ class PersonDevice extends Homey.Device {
   }
 
   /** Computes all values for one entry and puts them on the capabilities. Returns the values. */
-  async showEntry(entry, prev) {
-    await this.syncCapabilities(); // values that now have data appear
+  async showEntry(entry, prev, { sync = true } = {}) {
+    if (sync) await this.syncCapabilities(); // values that now have data appear
     const s = this.getSettings();
     const metrics = this.metricsFor(entry);
     const values = {
@@ -472,11 +496,12 @@ class PersonDevice extends Homey.Device {
       return;
     }
     const last = history[history.length - 1];
+    await this.syncCapabilities(); // once for the whole refresh
     // Body composition comes from the latest weighing that had it.
     const withFat = this.lastFatEntry(history);
-    if (withFat && withFat !== last) await this.showEntry(withFat, null);
-    await this.showEntry(last, history.length > 1 ? history[history.length - 2] : null);
-    await this.updateDerivedCaps();
+    if (withFat && withFat !== last) await this.showEntry(withFat, null, { sync: false });
+    await this.showEntry(last, history.length > 1 ? history[history.length - 2] : null, { sync: false });
+    await this.updateDerivedCaps(Date.now(), { sync: false });
   }
 
   async deleteLastWeighing() {
@@ -485,7 +510,27 @@ class PersonDevice extends Homey.Device {
     const removed = history.pop();
     await this.setStoreValue('history', history);
     this.log(`Deleted weighing ${removed.w} kg from ${new Date(removed.t).toISOString()}`);
+    await this.resetStateAfterDelete(history);
     await this.refresh();
+  }
+
+  /** Store values that followed the deleted weighing: trend direction, BMI category, targets reached. */
+  async resetStateAfterDelete(history = this.getHistory()) {
+    await this.setStoreValue('trend_dir', trendDirection(trend(history, 14)));
+    const last = history.length ? history[history.length - 1] : null;
+    const category = last ? bmiCategory(this.metricsFor(last).bmi) : null;
+    if (category) await this.setStoreValue('bmi_category', category);
+    else await this.unsetStoreValue('bmi_category');
+    for (const kind of ['weight', 'fat']) {
+      const t = this.targetDef(kind);
+      const target = this.getSettings()[t.setting];
+      const dir = this.getStoreValue(t.dirKey);
+      // 'maintain' (and no direction) is kept as it is.
+      if (!this.getStoreValue(t.reachedKey) || !(target > 0) || (dir !== 'down' && dir !== 'up')) continue;
+      const cur = this.currentValue(kind);
+      const stillReached = cur != null && (dir === 'down' ? cur <= target : cur >= target);
+      if (!stillReached) await this.setStoreValue(t.reachedKey, false);
+    }
   }
 
   // ---------- backup ----------
@@ -501,7 +546,7 @@ class PersonDevice extends Homey.Device {
   async importHistory(text, mode = 'merge') {
     let imported;
     try {
-      imported = backup.parseImport(text);
+      imported = backup.parseImport(text, { timeZone: this.homey.clock.getTimezone() });
     } catch (err) {
       throw new Error(tr(this.homey, 'errors.import_format', { message: err.message }));
     }

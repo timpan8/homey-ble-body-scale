@@ -38,6 +38,8 @@
     "weigh_now_waiting": "Ställ dig på vågen nu… (väntar upp till 2 min)",
     "weigh_now_retry": "Tryck för att försöka igen.",
     "weigh_now_first": "Ställ dig på vågen först, eller välj ett annat alternativ.",
+    "weigh_now_matches": "Det här liknar {{name}}s vikt – var det verkligen du?",
+    "weigh_again": "Väg igen",
     "manual_weight": "Ange vikt manuellt",
     "icon_chosen": "Vald",
     "act_sedentary": "Lugn",
@@ -91,7 +93,16 @@
     "unassigned_none": "Inga okända vägningar.",
     "assign": "Tilldela",
     "discard": "Ta bort",
-    "assigned": "{{weight}} kg tilldelades {{person}}."
+    "assigned": "{{weight}} kg tilldelades {{person}}.",
+    "scanning": "Bluetooth-skanning",
+    "scan_hint": "Paus mellan skanningar. En längre paus lämnar Homeys Bluetooth friare för andra appar, men kan i sällsynta fall missa en mycket kort vägning.",
+    "scan_pause_1": "1 s (standard)",
+    "scan_pause_3": "3 s",
+    "scan_pause_5": "5 s",
+    "saved": "Sparat",
+    "quiet": "Pausa skanningen nattetid (valfritt)",
+    "quiet_hint": "Av som standard. Välj från–till (Homeys tid) för att sluta skanna de timmarna – vägningar registreras då inte alls.",
+    "quiet_off": "Av"
   },
   "last_weighing_locale": "sv-SE",
   "scale_pair": {

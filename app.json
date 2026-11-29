@@ -2048,7 +2048,8 @@
         "last_weighing",
         "measure_unassigned",
         "unassigned_latest",
-        "scale_last_seen"
+        "scale_last_seen",
+        "onoff"
       ],
       "pair": [
         {
@@ -2061,6 +2062,20 @@
             "en": "kg"
           },
           "decimals": 1
+        },
+        "onoff": {
+          "title": {
+            "en": "Bluetooth scanning",
+            "sv": "Bluetooth-skanning"
+          },
+          "insightsTitleTrue": {
+            "en": "Scanning started",
+            "sv": "Skanning startad"
+          },
+          "insightsTitleFalse": {
+            "en": "Scanning stopped",
+            "sv": "Skanning stoppad"
+          }
         }
       }
     },
@@ -2290,8 +2305,8 @@
           },
           "value": "standard",
           "hint": {
-            "en": "Weight is always shown; target values appear when a target is set. All values are always available as flow tokens.",
-            "sv": "Vikt visas alltid; målvärden visas när ett mål är satt. Alla värden finns alltid som tokens i flows."
+            "en": "Weight is always shown; target values appear when a target is set. All values are always available as flow tokens. Note: hiding a value deletes its Insights history.",
+            "sv": "Vikt visas alltid; målvärden visas när ett mål är satt. Alla värden finns alltid som tokens i flows. Obs: att dölja ett värde raderar dess historik i Insights."
           },
           "values": [
             {

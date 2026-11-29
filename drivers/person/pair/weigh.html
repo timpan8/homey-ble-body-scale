@@ -5,6 +5,7 @@
   .mbs .status { margin: 1em 0; padding: 0.9em; border-radius: 10px; background: rgba(0,0,0,0.05); }
   .mbs .muted { opacity: 0.7; font-size: 0.9em; }
   .mbs .error { background: rgba(220, 40, 40, 0.1); }
+  .mbs .warn { margin: 0 0 8px; padding: 0.7em 0.9em; background: rgba(240, 160, 0, 0.15); font-weight: 600; }
   .mbs fieldset { min-width: 0; max-width: 100%; }
   .mbs select.homey-form-select, .mbs input.homey-form-input { width: 100%; max-width: 100%; box-sizing: border-box; }
 
@@ -116,6 +117,10 @@
         <div class="muted" id="scaleState" data-i18n="pair.weigh_now_hint"></div>
       </div>
     </div>
+    <div class="sub" id="capturedBox" hidden>
+      <div class="status warn" id="matchWarn" hidden></div>
+      <button class="homey-button-secondary-small" id="weighAgain" type="button" data-i18n="pair.weigh_again"></button>
+    </div>
 
     <div class="opt" id="optManual" data-mode="manual">
       <span class="dot"></span>
@@ -184,8 +189,23 @@
     try { renderUnknowns(await Homey.emit('get_unknowns')); } catch (e) { /* keep the current list */ }
   }
 
+  /** Shows the "weigh again" action and, if the weight looks like someone else's, a warning. */
+  function renderCaptured() {
+    const matches = captured && captured.matches;
+    // Token replaced here, so it works whether or not Homey.__ supports tokens in pair views.
+    // Swedish genitive "{{name}}s": no extra s after s/x/z ("Jonas vikt", not "Jonass vikt").
+    const fill = (text) => text
+      .replace('{{name}}s', /[sxz]$/i.test(matches) ? matches : `${matches}s`)
+      .replace('{{name}}', matches);
+    $('matchWarn').textContent = matches ? fill(Homey.__('pair.weigh_now_matches')) : '';
+    show('matchWarn', Boolean(matches));
+    show('capturedBox', Boolean(captured));
+  }
+
+  // Starts a new wait; any earlier capture is discarded (the driver does the same).
   async function startWeighing() {
-    waiting = true;
+    waiting = true; captured = null;
+    renderCaptured();
     $('scaleState').innerHTML = '<span class="spinner"></span>';
     $('scaleState').append(Homey.__('pair.weigh_now_waiting'));
     try { await Homey.emit('start_weighing'); } catch (err) { waiting = false; $('scaleState').textContent = err.message || String(err); }
@@ -196,6 +216,7 @@
     $('scaleState').innerHTML = '';
     const b = document.createElement('b'); b.textContent = `${r.w.toFixed(1)} kg`;
     $('scaleState').append(b, ` · ${fmtTime(r.t)}`);
+    renderCaptured();
     choose('scale');
   });
   Homey.on('weighing_error', (message) => {
@@ -204,9 +225,13 @@
   });
 
   $('optScale').addEventListener('click', () => {
+    // With a capture, selecting keeps it; "Weigh again" below starts a new weighing.
     if (!waiting && !captured) startWeighing();
-    else if (!waiting && captured) { /* keep the captured weighing */ }
     choose('scale');
+  });
+  $('weighAgain').addEventListener('click', () => {
+    choose('scale');
+    startWeighing();
   });
   $('optManual').addEventListener('click', () => choose('manual'));
 

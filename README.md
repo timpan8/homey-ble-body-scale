@@ -25,7 +25,9 @@ homey app install          # permanent installation
 - Varje vägning går till den person vars **senaste vikt ligger närmast**, om skillnaden är högst
   4 % (minst 3 kg) och personen är **tydligt närmast** (nästa ligger minst 1,5 kg längre bort).
   Igenkänningen följer med när vikten ändras – inga intervall att ställa in.
-- Är det oklart (två som väger nästan lika, en gäst) sparas vägningen som **okänd**:
+- Väger två personer nästan lika används **impedansen** som extra ledtråd: skiljer den sig
+  tydligt (minst 50 Ω mellan personerna, högst 60 Ω från den egna) väljs rätt person ändå.
+- Är det fortfarande oklart (två som väger och mäter nästan lika, en gäst) sparas vägningen som **okänd**:
   - en **notis** i Homeys tidslinje,
   - knappen **Det var jag** syns på personernas enhetsruta (bara så länge något är okänt),
   - eller tilldela i appinställningarna → Okända vägningar, eller med flowkortet.
@@ -86,8 +88,15 @@ Villkor: **Har (inte) vägt sig idag**, **Har (inte) vägt sig de senaste [X] ti
   så de kan avvika något från Zepp Life.
 - Utan impedans (strumpor, klev av för tidigt) uppdateras bara vikt, BMI, BMR, energibehov
   och visceralt fett; kroppsvärdena i tokens blir 0.
+- För personer under 18 år visas inga kroppssammansättningsvärden (Xiaomis formler gäller vuxna).
 - Historiken (upp till 1500 vägningar) sparas per person i appen.
-- Appen skannar BLE kontinuerligt (8 s skanning, 1 s paus).
+- Appen skannar BLE kontinuerligt (8 s skanning, 1 s paus). I appinställningarna kan pausen
+  ökas till 3 eller 5 s (lämnar Bluetooth friare för andra appar), och man kan välja en valfri
+  nattpaus (från–till). Nattpausen är av som standard – vägningar under pausen registreras inte.
+- **Skanning på/av (valfritt):** våg-enheten har en på/av-knapp för Bluetooth-skanningen, på som
+  standard. Med Homeys vanliga flowkort kan den styras av t.ex. ett rum:
+  *När Badrum blir aktivt → Slå på Vågen*, *När Badrum har varit inaktivt i 10 min → Stäng av Vågen*.
+  Medan den är av registreras inga vägningar, och tiden räknas inte in i "Vågen har inte hörts".
 
 ## Tack
 Personikonerna kommer från [Health Icons](https://healthicons.org) (CC0 1.0), se `drivers/person/assets/icons/LICENSES.md`.

@@ -70,6 +70,27 @@
     <div id="msg" class="msg" hidden></div>
   </div>
 
+  <fieldset class="homey-form-fieldset">
+    <legend class="homey-form-legend" data-i18n="settings.scanning"></legend>
+    <div class="hint" data-i18n="settings.scan_hint"></div>
+    <div class="homey-form-group">
+      <select class="homey-form-select" id="scanPause">
+        <option value="1" data-i18n="settings.scan_pause_1"></option>
+        <option value="3" data-i18n="settings.scan_pause_3"></option>
+        <option value="5" data-i18n="settings.scan_pause_5"></option>
+      </select>
+    </div>
+    <div class="homey-form-group">
+      <label class="homey-form-label" data-i18n="settings.quiet"></label>
+      <div class="hint" data-i18n="settings.quiet_hint"></div>
+      <div class="buttons" style="align-items:center">
+        <select class="homey-form-select" id="quietFrom" style="flex:1"></select>
+        <span>–</span>
+        <select class="homey-form-select" id="quietTo" style="flex:1"></select>
+      </div>
+    </div>
+  </fieldset>
+
 <script type="text/javascript">
   function onHomeyReady(Homey) {
     const $ = (id) => document.getElementById(id);
@@ -90,6 +111,32 @@
     $('importText').placeholder = Homey.__('settings.paste_here');
 
     const selected = () => persons.find((p) => p.id === $('person').value);
+
+    // BLE scan pause (read by app.js on every scan round, so it applies at once).
+    Homey.get('scan_pause', (err, value) => { if (!err && value) $('scanPause').value = String(value); });
+    $('scanPause').addEventListener('change', () => {
+      Homey.set('scan_pause', Number($('scanPause').value), (err) => { if (err) Homey.alert(err.message || String(err)); });
+    });
+
+    // Optional quiet hours: "off" or whole hours. Both must be set (and differ) to pause scanning.
+    for (const id of ['quietFrom', 'quietTo']) {
+      const off = document.createElement('option');
+      off.value = ''; off.textContent = Homey.__('settings.quiet_off');
+      $(id).appendChild(off);
+      for (let h = 0; h < 24; h++) {
+        const o = document.createElement('option');
+        o.value = String(h); o.textContent = `${String(h).padStart(2, '0')}:00`;
+        $(id).appendChild(o);
+      }
+    }
+    const keys = { quietFrom: 'scan_quiet_from', quietTo: 'scan_quiet_to' };
+    for (const [id, key] of Object.entries(keys)) {
+      Homey.get(key, (err, value) => { if (!err && Number.isInteger(value)) $(id).value = String(value); });
+      $(id).addEventListener('change', () => {
+        const v = $(id).value === '' ? null : Number($(id).value);
+        Homey.set(key, v, (err) => { if (err) Homey.alert(err.message || String(err)); });
+      });
+    }
 
     async function loadPersons() {
       persons = await api('GET', '/persons');
