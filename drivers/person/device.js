@@ -339,8 +339,13 @@ class PersonDevice extends Homey.Device {
 
   /** Takes an unassigned weighing (from the scale) as this person's. */
   async claimWeighing(m, t = Date.now()) {
-    if (m.address && !this.getSettings().scale_address) {
+    const locked = String(this.getSettings().scale_address || '').toLowerCase();
+    if (m.address && !locked) {
       await this.setSettings({ scale_address: m.address }).catch(this.error);
+    } else if (m.address && locked !== String(m.address).toLowerCase()) {
+      // Claimed a weighing from another scale: this person uses several scales – unlock, so
+      // weighings from any scale can be recognised automatically from now on.
+      await this.setSettings({ scale_address: '' }).catch(this.error);
     }
     await this.applyMeasurement(m, t);
   }

@@ -12,6 +12,9 @@
   .mbs .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1em; }
   .mbs .field { margin: 0.8em 0; }
   .mbs .field input { width: 100%; box-sizing: border-box; }
+  .mbs .weight-row { display: flex; gap: 8px; align-items: flex-end; }
+  .mbs .weight-row .grow { flex: 1; min-width: 0; }
+  .mbs .weight-row select { width: auto; min-width: 5em; }
   .mbs [hidden] { display: none !important; }
 </style>
 
@@ -33,9 +36,18 @@
   <!-- Step 2: first weighing -->
   <div id="step-first" hidden>
     <p data-i18n-html="generic_pair.first_text"></p>
-    <div class="field homey-form-group">
-      <label class="homey-form-label" for="kg1" data-i18n="generic_pair.weight_label"></label>
-      <input class="homey-form-input" id="kg1" type="text" inputmode="decimal" autocomplete="off" placeholder="72.4">
+    <div class="field homey-form-group weight-row">
+      <div class="grow">
+        <label class="homey-form-label" for="kg1" data-i18n="generic_pair.weight_label"></label>
+        <input class="homey-form-input" id="kg1" type="text" inputmode="decimal" autocomplete="off" placeholder="72.4">
+      </div>
+      <div>
+        <label class="homey-form-label" for="unit1" data-i18n="generic_pair.unit_label"></label>
+        <select class="homey-form-select" id="unit1">
+          <option value="kg" data-i18n="generic_pair.unit_kg"></option>
+          <option value="lb" data-i18n="generic_pair.unit_lb"></option>
+        </select>
+      </div>
     </div>
     <div class="buttons">
       <button class="homey-button-primary-full" id="search1" data-i18n="generic_pair.search"></button>
@@ -46,9 +58,18 @@
   <div id="step-second" hidden>
     <div class="status" id="first-result"></div>
     <p data-i18n-html="generic_pair.second_text"></p>
-    <div class="field homey-form-group">
-      <label class="homey-form-label" for="kg2" data-i18n="generic_pair.new_weight_label"></label>
-      <input class="homey-form-input" id="kg2" type="text" inputmode="decimal" autocomplete="off">
+    <div class="field homey-form-group weight-row">
+      <div class="grow">
+        <label class="homey-form-label" for="kg2" data-i18n="generic_pair.new_weight_label"></label>
+        <input class="homey-form-input" id="kg2" type="text" inputmode="decimal" autocomplete="off">
+      </div>
+      <div>
+        <label class="homey-form-label" for="unit2" data-i18n="generic_pair.unit_label"></label>
+        <select class="homey-form-select" id="unit2">
+          <option value="kg" data-i18n="generic_pair.unit_kg"></option>
+          <option value="lb" data-i18n="generic_pair.unit_lb"></option>
+        </select>
+      </div>
     </div>
     <div class="buttons">
       <button class="homey-button-primary-full" id="search2" data-i18n="generic_pair.confirm"></button>
@@ -62,6 +83,7 @@
       <div class="muted" data-i18n="generic_pair.found"></div>
       <div class="big" id="name"></div>
       <div id="address"></div>
+      <div class="muted"><span data-i18n="generic_pair.weighed_label"></span> <span id="weighed"></span></div>
       <div class="muted"><span data-i18n="generic_pair.recipe_label"></span> <span id="recipe"></span></div>
       <div class="muted" id="already" data-i18n="generic_pair.already" hidden></div>
     </div>
@@ -105,7 +127,7 @@
   $('search1').addEventListener('click', async () => {
     busy('search1', true);
     try {
-      const r = await Homey.emit('learn_first', { kg: $('kg1').value });
+      const r = await Homey.emit('learn_first', { kg: $('kg1').value, unit: $('unit1').value });
       busy('search1', false);
       const name = (r.best && r.best.localName) || Homey.__('generic_pair.unnamed');
       const rssi = r.best && r.best.rssi != null ? ` (${r.best.rssi} dBm)` : '';
@@ -113,6 +135,7 @@
       $('first-result').textContent = String(Homey.__('generic_pair.first_found'))
         .replace('__count__', r.addresses).replace('__name__', name + rssi);
       $('kg2').value = '';
+      $('unit2').value = $('unit1').value;
       step('step-second');
       $('kg2').focus();
     } catch (err) {
@@ -124,10 +147,11 @@
   $('search2').addEventListener('click', async () => {
     busy('search2', true);
     try {
-      const r = await Homey.emit('learn_second', { kg: $('kg2').value });
+      const r = await Homey.emit('learn_second', { kg: $('kg2').value, unit: $('unit2').value });
       busy('search2', false);
       $('name').textContent = r.localName || Homey.__('generic_pair.unnamed');
       $('address').textContent = String(r.address || '').toUpperCase();
+      $('weighed').textContent = r.weight || '';
       $('recipe').textContent = r.recipe || '';
       show('already', !!r.already);
       $('add').hidden = !!r.already;
@@ -135,6 +159,7 @@
     } catch (err) {
       busy('search2', false);
       fail(err);
+      $('kg2').select(); // ambiguous result: weigh once more and confirm again
     }
   });
 

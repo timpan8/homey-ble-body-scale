@@ -15,6 +15,9 @@ const QUIET_CHECK_MS = 60 * 1000;  // during quiet hours: check once a minute wh
 const ERROR_PAUSE_MS = 30000;
 const IMPEDANCE_WAIT_MS = 15000; // how long to wait for impedance after a stable weight
 const REPEAT_WINDOW_MS = 3 * 60 * 1000;
+const REPEAT_KG = 0.2;              // same weighing from the same scale: within this many kg
+const LEARNED_REPEAT_MS = 10 * 60 * 1000; // learned scales may keep broadcasting a locked weight
+const LEARNED_REPEAT_KG = 0.3;
 const HOURLY_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOURLY_MS;
 const SEEN_UPDATE_MS = 60 * 1000;
@@ -29,6 +32,13 @@ class MiBodyScaleApp extends Homey.App {
     // weighing, which would otherwise be registered again after every app restart.
     this.handled = this.homey.settings.get('handledKeys') || [];
     this.lastFinal = null;      // { t, weight } of the last finalized weighing
+    // Last finalized weighing per scale address ({ w, t }), to drop repeats whose dedupe key
+    // differs (2-minute nodate buckets, packet dates that are a running clock).
+    this.lastByAddress = new Map();
+    // Same for learned scales, persisted: their stability tracker lives in memory and re-arms
+    // after a gap, so a scale that keeps showing its locked weight would otherwise be
+    // registered again after an app restart, quiet hours or missed scans.
+    this.learnedLastEmit = this.homey.settings.get('learnedLastEmit') || {};
     this.pairingListeners = new Set();
     this.adListeners = new Set();       // guides learning a generic scale (onAdvertisement)
     // Stable readings of learned (generic) scales. Homey delivers about one advertisement per
@@ -101,7 +111,7 @@ class MiBodyScaleApp extends Homey.App {
   async scanLoop() {
     while (this.running) {
       try {
-        if (this.adListeners.size === 0 && (!this.scanningEnabled() || this.inQuietHours())) {
+        if (!this.hasScanListeners() && (!this.scanningEnabled() || this.inQuietHours())) {
           // Paused on purpose: the time doesn't count as "scale not heard" (battery alarm).
           const start = Date.now();
           await this.pausedSleep(QUIET_CHECK_MS);
@@ -116,6 +126,11 @@ class MiBodyScaleApp extends Homey.App {
         await this.sleep(ERROR_PAUSE_MS);
       }
     }
+  }
+
+  /** Pairing guides are listening (advertisements or a weighing): keep scanning even when paused. */
+  hasScanListeners() {
+    return this.adListeners.size > 0 || this.pairingListeners.size > 0;
   }
 
   /**
@@ -205,7 +220,8 @@ class MiBodyScaleApp extends Homey.App {
   handleKnown(m, address) {
     if (!m.isStabilized || m.weight <= 0) return;
     const model = getModel(m.model);
-    if (!model.hasImpedance && m.isRemoved) return; // weight-only models: "stepped off" echo
+    // Weight-only models: a "stepped off" packet is accepted too. discover() returns only the
+    // latest advertisement per scan, so it is often the only one seen; echoes are deduped.
     m.address = address;
 
     const d = m.date;
@@ -267,8 +283,13 @@ class MiBodyScaleApp extends Homey.App {
       this.log(`Ignoring repeat of ${m.weight} kg without impedance`);
       return;
     }
+    if (this.isRepeatWeighing(m)) {
+      this.log(`Ignoring repeat of ${m.weight} kg from scale ${m.address}`);
+      return;
+    }
     this.lastFinal = { t: Date.now(), weight: m.weight };
     m.t = Date.now();
+    this.rememberWeighing(m, m.t);
 
     this.log(`Weighing: ${m.weight} kg, impedance ${m.impedance ?? '-'}, scale ${m.address}`);
 
@@ -280,6 +301,38 @@ class MiBodyScaleApp extends Homey.App {
     if (consumed) return;
 
     this.dispatch(m).catch((err) => this.error('Dispatch failed', err));
+  }
+
+  /**
+   * Is this the same weighing as the last one from the same scale (same weight, shortly after)?
+   * A repeat refreshes the time, so a scale that keeps broadcasting stays suppressed.
+   */
+  isRepeatWeighing(m, now = Date.now()) {
+    const address = String(m.address || '').toLowerCase();
+    if (!address) return false;
+    const learned = m.model === 'learned';
+    const last = this.lastByAddress.get(address) || (learned ? this.learnedLastEmit[address] : null);
+    const windowMs = learned ? LEARNED_REPEAT_MS : REPEAT_WINDOW_MS;
+    const tolKg = learned ? LEARNED_REPEAT_KG : REPEAT_KG;
+    if (!last || now - last.t > windowMs || Math.abs(last.w - m.weight) > tolKg) return false;
+    this.rememberWeighing({ ...m, weight: last.w }, now);
+    return true;
+  }
+
+  /** Remembers the last weighing per scale (persisted for learned scales). */
+  rememberWeighing(m, now = Date.now()) {
+    const address = String(m.address || '').toLowerCase();
+    if (!address) return;
+    const rec = { w: m.weight, t: now };
+    this.lastByAddress.set(address, rec);
+    if (m.model !== 'learned') return;
+    const kept = {};
+    for (const [a, r] of Object.entries(this.learnedLastEmit)) {
+      if (r && now - r.t <= LEARNED_REPEAT_MS) kept[a] = r; // drop expired entries
+    }
+    kept[address] = rec;
+    this.learnedLastEmit = kept;
+    this.homey.settings.set('learnedLastEmit', kept);
   }
 
   /**
@@ -296,6 +349,7 @@ class MiBodyScaleApp extends Homey.App {
         reject(new Error(this.homey.__('errors.no_weighing_found')));
       }, timeoutMs);
       this.pairingListeners.add(listener);
+      this.wakeScanner(); // keep scanning while the guide waits, even if scanning is paused
     });
     // Closing a wizard must stop the wait – otherwise a closed wizard would still take
     // (and lose) the next weighing. The promise then simply never settles.
@@ -383,6 +437,7 @@ class MiBodyScaleApp extends Homey.App {
   async addUnassigned(m) {
     const u = {
       id: crypto.randomUUID(), t: m.t || Date.now(), w: m.weight, imp: m.impedance || null, address: m.address || '',
+      model: m.model || null, // so estimatesFat() knows the model when no scale device is paired
     };
     const { list, merged } = mergeUnknown(this.getUnassigned(), u);
     await this.saveUnassigned(list.slice(-UNASSIGNED_MAX));
@@ -400,7 +455,10 @@ class MiBodyScaleApp extends Homey.App {
     const idx = id ? list.findIndex((u) => u.id === id) : list.length - 1;
     if (idx < 0) throw new Error(this.homey.__('errors.no_unassigned'));
     const u = list[idx];
-    await person.claimWeighing({ weight: u.w, impedance: u.imp, address: u.address }, u.t);
+    // Entries from older versions have no model; estimatesFat() then looks at the address.
+    await person.claimWeighing({
+      weight: u.w, impedance: u.imp, address: u.address, model: u.model || undefined,
+    }, u.t);
     // Repeats of the same weighing are the same person – remove them too.
     await this.saveUnassigned(removeRepeats(list, u));
     this.homey.api.realtime('weighing', { device: person.getData().id });

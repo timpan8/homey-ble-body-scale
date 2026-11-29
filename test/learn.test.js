@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  payloads, decode, findCandidates, confirmCandidates, StabilityTracker,
+  payloads, decode, findCandidates, confirmCandidates, chooseRecipe, toKg, StabilityTracker, LBS_TO_KG,
 } = require('../lib/learn');
 
 const QN = 'c4:aa:bb:00:11:22';
@@ -130,6 +130,144 @@ test('findCandidates finds an lb recipe', () => {
     },
   );
   assert.equal(decode(lb, samples[0].ad), 72.35);
+});
+
+/** Two packet types on one source: type 0x01 carries the weight at 2–3 (LE, x100); type 0x02 a constant there. */
+function typedAd(type, kg, seq, address = QN) {
+  const b = Buffer.alloc(8);
+  b[0] = type; b[1] = 0x20;
+  b.writeUInt16LE(type === 0x01 ? Math.round(kg * 100) : 7240, 2); // 0x02: constant reading "72.40 kg"
+  b[4] = seq & 0xff; b[5] = (seq * 17) & 0xff;
+  return {
+    address, localName: 'Typed', rssi: -60, serviceData: [], manufacturerData: b,
+  };
+}
+
+test('findCandidates stores payload length and a constant header outside the weight field', () => {
+  const c = findCandidates(samplesFor(72.35), 72.35).find(isExpected);
+  assert.equal(c.length, 12);
+  assert.equal(c.header, 'ffff');
+  // Weight at offset 1: only byte 0 can be a header.
+  const one = [0, 1, 2].map((i) => {
+    const b = Buffer.from([0x07, 0, 0, i]);
+    b.writeUInt16BE(8000, 1);
+    return { t: i, ad: { address: QN, serviceData: [{ uuid: 'ffb0', data: b }] } };
+  });
+  const r1 = findCandidates(one, 80).find((r) => r.offset === 1 && r.unit === 'kg');
+  assert.equal(r1.header, '07');
+  assert.equal(r1.length, 4);
+  // Weight at offset 0: no header at all; payload length varying: no length guard.
+  const zero = [Buffer.from([0x40, 0x1f, 1]), Buffer.from([0x40, 0x1f, 2, 9])]
+    .map((b, i) => ({ t: i, ad: { address: QN, serviceData: [{ uuid: 'ffb0', data: b }] } }));
+  const r0 = findCandidates(zero, 80).find((r) => r.offset === 0 && r.endian === 'le' && r.factor === 100);
+  assert.equal(r0.header, undefined);
+  assert.equal(r0.length, undefined);
+  // A byte that varies between samples is not part of the header.
+  const vary = [1, 2].map((i) => {
+    const b = Buffer.from([0x07, i, 0, 0]);
+    b.writeUInt16BE(8000, 2);
+    return { t: i, ad: { address: QN, serviceData: [{ uuid: 'ffb0', data: b }] } };
+  });
+  assert.equal(findCandidates(vary, 80).find((r) => r.offset === 2 && r.unit === 'kg').header, '07');
+});
+
+test('decode rejects a payload with another length or header (phantom packet type)', () => {
+  assert.equal(decode({ ...EXPECTED, length: 12, header: 'ffff' }, qnAd(72.35, 1)), 72.35);
+  assert.equal(decode({ ...EXPECTED, length: 13 }, qnAd(72.35, 1)), null);
+  assert.equal(decode({ ...EXPECTED, header: 'ff00' }, qnAd(72.35, 1)), null);
+  assert.equal(decode({ ...EXPECTED, header: 'FFFF' }, qnAd(72.35, 1)), 72.35);
+  const learned = findCandidates([1, 2].map((i) => ({ t: i, ad: typedAd(0x01, 81.5, i) })), 81.5)
+    .find((r) => r.offset === 2 && r.endian === 'le' && r.factor === 100 && r.unit === 'kg');
+  assert.equal(learned.header, '0120');
+  assert.equal(learned.length, 8);
+  assert.equal(decode(learned, typedAd(0x01, 81.5, 5)), 81.5);
+  assert.equal(decode(learned, typedAd(0x02, 0, 5)), null); // would read a plausible 72.4 kg
+});
+
+test('old recipes without length/header decode as before', () => {
+  const old = { ...EXPECTED };
+  assert.equal(decode(old, qnAd(72.35, 1)), 72.35);
+  const longer = qnAd(72.35, 1);
+  longer.manufacturerData = Buffer.concat([longer.manufacturerData, Buffer.from([1, 2, 3])]);
+  assert.equal(decode(old, longer), 72.35);
+  const typedOld = {
+    address: QN, source: 'manufacturer', offset: 2, endian: 'le', factor: 100, unit: 'kg',
+  };
+  assert.equal(decode(typedOld, typedAd(0x02, 0, 1)), 72.4); // unchanged (unguarded) behaviour
+  assert.equal(decode({ ...old, length: null, header: '' }, longer), 72.35);
+});
+
+test('toKg converts lb to kg and parses decimal commas', () => {
+  assert.equal(toKg('72,4', 'kg'), 72.4);
+  assert.equal(toKg(72.4), 72.4);
+  assert.ok(Math.abs(toKg('176', 'lb') - 79.832) < 0.001);
+  assert.equal(toKg(100, 'LB'), 100 * LBS_TO_KG);
+  assert.equal(toKg('', 'kg'), null);
+  assert.equal(toKg(null, 'lb'), null);
+  assert.equal(toKg('abc', 'kg'), null);
+  // A display in lb: 176 lb is found as an lb field (79.83 kg), not as a "176 kg" field.
+  const b = Buffer.from([0x05, 0, 0, 0]);
+  b.writeUInt16LE(1760, 1); // 176.0 lb x10
+  const samples = [0, 1].map((t) => ({ t, ad: { address: QN, serviceData: [{ uuid: 'ffb0', data: b }] } }));
+  const c = findCandidates(samples, toKg('176', 'lb'));
+  assert.ok(c.some((r) => r.offset === 1 && r.unit === 'lb' && r.factor === 10));
+  assert.ok(!c.some((r) => r.offset === 1 && r.unit === 'kg'));
+});
+
+test('confirmCandidates narrows a header byte that turned out to vary, counts confirmHits', () => {
+  const [r] = findCandidates([{ t: 0, ad: typedAd(0x01, 81.5, 1) }], 81.5)
+    .filter((x) => x.offset === 2 && x.endian === 'le' && x.factor === 100 && x.unit === 'kg');
+  assert.equal(r.header, '0120');
+  const second = [3, 4].map((i) => {
+    const ad = typedAd(0x01, 85, i);
+    ad.manufacturerData[1] = 0x20 + i; // byte 1 is really a counter
+    return { t: i, ad };
+  });
+  const [c] = confirmCandidates([r], second, 85);
+  assert.equal(c.header, '01');
+  assert.equal(c.confirmHits, 2);
+  assert.equal(c.length, 8);
+  assert.deepEqual(confirmCandidates([{ ...r, length: 9 }], second, 85), []); // length must hold
+});
+
+test('chooseRecipe rejects candidates from several addresses', () => {
+  const TWIN = 'aa:bb:cc:dd:ee:ff';
+  const first = [];
+  const second = [];
+  for (let i = 0; i < 3; i++) {
+    first.push({ t: i, ad: qnAd(72.35, i) }, { t: i, ad: { ...qnAd(72.35, i), address: TWIN } });
+    second.push({ t: 10 + i, ad: qnAd(68.9, 10 + i) }, { t: 10 + i, ad: { ...qnAd(68.9, 10 + i), address: TWIN } });
+  }
+  const confirmed = confirmCandidates(findCandidates(first, 72.35), second, 68.9);
+  assert.equal(new Set(confirmed.map((r) => r.address)).size, 2);
+  assert.deepEqual(chooseRecipe(confirmed, second), { error: 'addresses' });
+  // One more weighing, seen only from the real scale, decides.
+  const third = [{ t: 20, ad: qnAd(75.1, 20) }];
+  const pick = chooseRecipe(confirmCandidates(confirmed, third, 75.1), third);
+  assert.ok(pick.recipe && isExpected(pick.recipe), JSON.stringify(pick));
+  assert.deepEqual(chooseRecipe([], []), { error: 'none' });
+});
+
+test('chooseRecipe: a rival field disagreeing on a third sample is ambiguous, an agreeing copy is fine', () => {
+  const ad = (kg, alt, seq) => {
+    const b = Buffer.alloc(8);
+    b[0] = 0x01;
+    b.writeUInt16LE(Math.round(kg * 100), 1);
+    b.writeUInt16LE(Math.round(alt * 100), 4);
+    b[7] = seq;
+    return { address: QN, serviceData: [], manufacturerData: b };
+  };
+  const first = [{ t: 0, ad: ad(72.35, 72.35, 0) }, { t: 1, ad: ad(72.35, 72.35, 1) }];
+  const second = [{ t: 10, ad: ad(68.9, 68.9, 2) }];
+  const confirmed = confirmCandidates(findCandidates(first, 72.35), second, 68.9);
+  assert.deepEqual(confirmed.map((r) => r.offset).sort(), [1, 4]);
+  // No third sample: both copies agree everywhere, the best (lowest offset) wins.
+  assert.equal(chooseRecipe(confirmed, second).recipe.offset, 1);
+  // A third sample where they disagree: ambiguous, weigh once more.
+  const withThird = [...second, { t: 11, ad: ad(68.9, 30, 3) }];
+  assert.deepEqual(chooseRecipe(confirmed, withThird), { error: 'ambiguous' });
+  const again = [{ t: 20, ad: ad(77.2, 30, 4) }];
+  assert.equal(chooseRecipe(confirmCandidates(confirmed, again, 77.2), again).recipe.offset, 1);
 });
 
 test('StabilityTracker emits once per weighing', () => {

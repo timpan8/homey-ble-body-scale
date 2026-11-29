@@ -29,7 +29,9 @@ class ScaleDevice extends Homey.Device {
       if (list.length) await this.homey.app.discardWeighing(list[list.length - 1].id);
     });
     await this.showUnassigned(this.homey.app.getUnassigned());
-    // Persons added before the scale existed: lock them to this scale.
+    // Persons added before the scale existed: lock them to this scale – only when it is the
+    // only scale, so adding a second (or replacement) scale doesn't lock everyone to the first.
+    if (this.homey.app.getScales().length !== 1) return;
     for (const person of this.homey.app.getPersons()) {
       if (!person.getSettings().scale_address) {
         await person.setSettings({ scale_address: this.getAddress() }).catch(this.error);

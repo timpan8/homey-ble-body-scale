@@ -49,7 +49,7 @@ class ScaleDriver extends Homey.Driver {
 
     const deviceDef = () => (found ? {
       // Short model name, e.g. "Mi Body Composition Scale" (without the model numbers).
-      name: (getModel(found.model) || { name: 'Mi Body Composition Scale' }).name.replace(/s*(.*)$/, ''),
+      name: (getModel(found.model) || { name: 'Mi Body Composition Scale' }).name.replace(/\s*\(.*\)$/, ''),
       data: { id: found.address },
       store: { address: found.address, model: found.model },
     } : null);
