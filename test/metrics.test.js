@@ -62,3 +62,23 @@ test('ageFromBirthdate with time zone: birthday starts at local midnight', () =>
   assert.equal(ageFromBirthdate('2000-01-01', nye, 'UTC'), 26);
   assert.equal(ageFromBirthdate('2000-01-01', nye, 'Europe/Stockholm'), 27);
 });
+
+test('estimateBodyFat: Deurenberg sanity values', () => {
+  const { estimateBodyFat } = require('../lib/metrics');
+  const bmiM = 80 / (1.8 * 1.8);
+  close(estimateBodyFat({ weight: 80, height: 180, age: 40, sex: 'male' }), 1.2 * bmiM + 9.2 - 10.8 - 5.4);
+  close(estimateBodyFat({ weight: 80, height: 180, age: 40, sex: 'male' }), 22.6296, 1e-3);
+  const bmiF = 60 / (1.65 * 1.65);
+  close(estimateBodyFat({ weight: 60, height: 165, age: 30, sex: 'female' }), 1.2 * bmiF + 6.9 - 5.4);
+  assert.ok(estimateBodyFat({ weight: 70, height: 175, age: 35, sex: 'female' })
+    > estimateBodyFat({ weight: 70, height: 175, age: 35, sex: 'male' }));
+  // clamps
+  assert.equal(estimateBodyFat({ weight: 40, height: 200, age: 18, sex: 'male' }), 3);
+  assert.equal(estimateBodyFat({ weight: 250, height: 150, age: 80, sex: 'female' }), 60);
+  // invalid inputs
+  assert.equal(estimateBodyFat({ weight: 0, height: 180, age: 40, sex: 'male' }), null);
+  assert.equal(estimateBodyFat({ weight: 80, height: null, age: 40, sex: 'male' }), null);
+  assert.equal(estimateBodyFat({ weight: 80, height: 180, age: NaN, sex: 'male' }), null);
+  assert.equal(estimateBodyFat({ weight: 80, height: 180, age: 40, sex: 'x' }), null);
+  assert.equal(estimateBodyFat(), null);
+});

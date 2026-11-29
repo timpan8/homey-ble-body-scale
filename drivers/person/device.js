@@ -2,7 +2,7 @@
 
 const Homey = require('homey');
 const {
-  computeMetrics, ageFromBirthdate, energyNeed, ffmi, bmiCategory,
+  computeMetrics, ageFromBirthdate, energyNeed, ffmi, bmiCategory, estimateBodyFat,
 } = require('../../lib/metrics');
 const {
   addEntry, crossed, average, trend, trendDirection, DAY_MS, MAX_ENTRIES,
@@ -112,9 +112,12 @@ class PersonDevice extends Homey.Device {
       case 'weight_change': return history.length >= 2;
       case 'weight_trend': return trend(history, 14) != null;
       case 'impedance': return history.some((e) => e.imp);
-      case 'body_fat': case 'muscle_mass': case 'ffmi': case 'body_water': case 'bone_mass':
-      case 'protein': case 'metabolic_age': case 'fat_to_goal':
+      // From body fat – measured (impedance), imported, or estimated from BMI (scales without impedance).
+      case 'body_fat': case 'muscle_mass': case 'ffmi': case 'fat_to_goal':
         return !this.isChild() && Boolean(this.lastFatEntry(history));
+      // Only from an impedance measurement.
+      case 'body_water': case 'bone_mass': case 'protein': case 'metabolic_age':
+        return !this.isChild() && history.some((e) => e.imp);
       case 'visceral_fat': return !this.isChild(); // adult formula
       default: return true; // BMI, BMR, energy, visceral fat, averages, dates… exist after one weighing
     }
@@ -349,6 +352,12 @@ class PersonDevice extends Homey.Device {
     const prevFatEntry = this.lastFatEntry(history);
     const entry = { t, w: round(m.weight, 2), imp: m.impedance || null };
     if (entry.imp) entry.f = round(this.metricsFor(entry).body_fat);
+    else if (this.homey.app.estimatesFat(m) && !this.isChild()) {
+      // Scale without impedance (weight-only model or learned scale): rough estimate from BMI.
+      const s = this.getSettings();
+      const est = estimateBodyFat({ weight: entry.w, height: s.height, age: this.age(s) ?? 35, sex: s.sex });
+      if (est != null) { entry.f = round(est); entry.fe = true; } // fe: estimated
+    }
 
     await this.setStoreValue('history', addEntry(history, entry));
     const values = await this.showEntry(entry, prev);
@@ -466,9 +475,11 @@ class PersonDevice extends Homey.Device {
         impedance: entry.imp,
       });
     } else if (entry.f != null) {
-      // Imported weighing with a body fat value but no impedance.
+      // Body fat without impedance: imported, or estimated from BMI (scale without impedance).
+      // Muscle mass is then a rough figure too: lean mass minus ~4 % of the weight for bone.
       Object.assign(values, {
         body_fat: entry.f,
+        muscle_mass: round(entry.w * (1 - entry.f / 100) - entry.w * 0.04),
         ffmi: round(ffmi(entry.w, s.height, entry.f)),
       });
     }

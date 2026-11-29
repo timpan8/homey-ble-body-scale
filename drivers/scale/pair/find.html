@@ -53,7 +53,7 @@
 
   Homey.on('scale_found', (r) => {
     show('waiting', false);
-    $('address').textContent = r.address.toUpperCase();
+    $('address').textContent = r.model ? `${r.model} · ${r.address.toUpperCase()}` : r.address.toUpperCase();
     $('weight').textContent = `${r.weight.toFixed(2)} kg`;
     show('already', r.already); show('next', !r.already);
     show('result', true); show('add', !r.already); show('retry', true);

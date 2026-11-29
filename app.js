@@ -2,7 +2,8 @@
 
 const Homey = require('homey');
 const crypto = require('crypto');
-const { parseBodyScale } = require('./lib/parser');
+const { parseKnown, getModel } = require('./lib/scales');
+const { decode, StabilityTracker } = require('./lib/learn');
 const { t } = require('./lib/i18n');
 const {
   matchWeight, medianImpedance, mergeUnknown, compactUnknown, removeRepeats,
@@ -20,11 +21,6 @@ const SEEN_UPDATE_MS = 60 * 1000;
 const UNASSIGNED_MAX = 20;
 const UNASSIGNED_KEEP_MS = DAY_MS; // unknown weighings (e.g. guests) disappear after 24 h
 
-const isBodyCompUuid = (uuid) => {
-  const u = String(uuid || '').toLowerCase().replace(/-/g, '');
-  return u === '181b' || u.startsWith('0000181b');
-};
-
 class MiBodyScaleApp extends Homey.App {
 
   async onInit() {
@@ -34,6 +30,10 @@ class MiBodyScaleApp extends Homey.App {
     this.handled = this.homey.settings.get('handledKeys') || [];
     this.lastFinal = null;      // { t, weight } of the last finalized weighing
     this.pairingListeners = new Set();
+    this.adListeners = new Set();       // guides learning a generic scale (onAdvertisement)
+    // Stable readings of learned (generic) scales. Homey delivers about one advertisement per
+    // scale and scan round (~9 s), so "stable" = two readings in a row with the same weight.
+    this.tracker = new StabilityTracker({ stableMs: 0, minSamples: 2 });
     this.lastSeenUpdate = 0;
     this.unassignedTrigger = this.homey.flow.getTriggerCard('unassigned_weighing');
     this.running = true;
@@ -74,8 +74,26 @@ class MiBodyScaleApp extends Homey.App {
     return this.homey.drivers.getDriver('person').getDevices();
   }
 
+  /** Scales of a known model and learned (generic) scales. */
   getScales() {
-    return this.homey.drivers.getDriver('scale').getDevices();
+    return ['scale', 'generic_scale'].flatMap((id) => {
+      try { return this.homey.drivers.getDriver(id).getDevices(); } catch (err) { return []; }
+    });
+  }
+
+  /**
+   * Does this weighing come from a scale without impedance (weight-only model or learned
+   * scale)? Then body fat is estimated from BMI instead. `m` has model and/or address.
+   */
+  estimatesFat(m) {
+    let model = m && m.model;
+    if (!model && m && m.address) {
+      const scale = this.getScales().find((s) => s.getAddress() === String(m.address).toLowerCase());
+      if (scale) model = scale.getRecipe ? 'learned' : scale.getStoreValue('model');
+    }
+    if (model === 'learned') return true;
+    const known = model ? getModel(model) : null;
+    return Boolean(known && !known.hasImpedance);
   }
 
   // ---------- BLE ----------
@@ -83,7 +101,7 @@ class MiBodyScaleApp extends Homey.App {
   async scanLoop() {
     while (this.running) {
       try {
-        if (!this.scanningEnabled() || this.inQuietHours()) {
+        if (this.adListeners.size === 0 && (!this.scanningEnabled() || this.inQuietHours())) {
           // Paused on purpose: the time doesn't count as "scale not heard" (battery alarm).
           const start = Date.now();
           await this.pausedSleep(QUIET_CHECK_MS);
@@ -145,24 +163,61 @@ class MiBodyScaleApp extends Homey.App {
     return new Promise((resolve) => this.homey.setTimeout(resolve, ms));
   }
 
-  handleAdvertisement(ad) {
-    const entries = Array.isArray(ad.serviceData) ? ad.serviceData : [];
-    const entry = entries.find((sd) => isBodyCompUuid(sd.uuid));
-    if (!entry || !entry.data) return;
-    const address = String(ad.address || ad.uuid || '').toLowerCase();
-    this.markSeen(address);
+  /**
+   * Every advertisement, to pairing guides that learn an unknown scale. Returns an unsubscribe
+   * function. While anyone listens the app keeps scanning, even if scanning is switched off.
+   */
+  onAdvertisement(listener) {
+    this.adListeners.add(listener);
+    this.wakeScanner();
+    return () => this.adListeners.delete(listener);
+  }
 
-    const m = parseBodyScale(Buffer.from(entry.data));
-    if (!m || !m.isStabilized || m.weight <= 0) return;
+  handleAdvertisement(ad) {
+    const address = String(ad.address || ad.uuid || '').toLowerCase();
+    for (const listener of this.adListeners) {
+      try { listener({ ...ad, address }); } catch (err) { this.error('Advertisement listener', err); }
+    }
+
+    // A known model (lib/scales): decoded from its own format.
+    const m = parseKnown({ ...ad, address });
+    if (m) {
+      this.markSeen(address);
+      this.handleKnown(m, address);
+      return;
+    }
+    // A learned (generic) scale: the weight field the pairing guide found.
+    for (const scale of this.getScales()) {
+      const recipe = scale.getRecipe ? scale.getRecipe() : null;
+      if (!recipe || !scale.matchesAddress(address) || !scale.getAddress()) continue;
+      this.markSeen(address);
+      const reading = this.tracker.feed(address, decode(recipe, { ...ad, address }), Date.now());
+      if (reading) {
+        this.log(`Learned scale ${address}: stable at ${reading.weight} kg`);
+        this.finalize(`learned|${address}|${Date.now()}`, {
+          weight: reading.weight, impedance: null, address, model: 'learned',
+        });
+      }
+    }
+  }
+
+  /** A packet from a known model: wait for a stable weight (and impedance, if the model measures it). */
+  handleKnown(m, address) {
+    if (!m.isStabilized || m.weight <= 0) return;
+    const model = getModel(m.model);
+    if (!model.hasImpedance && m.isRemoved) return; // weight-only models: "stepped off" echo
     m.address = address;
 
     const d = m.date;
-    const key = m.isDateInvalid
+    // Same key format as before 1.12 for the body composition scale, so the persisted
+    // dedupe keys stay valid across the update; other models get their id as prefix.
+    const base = m.isDateInvalid || !d
       ? `nodate|${m.weightRaw}|${Math.floor(Date.now() / 120000)}`
       : `${d.year}-${d.month}-${d.day} ${d.hour}:${d.minute}:${d.second}|${m.weightRaw}`;
+    const key = m.model === 'xiaomi_bc' ? base : `${m.model}|${base}`;
     if (this.handled.includes(key)) return;
 
-    if (m.impedance) {
+    if (m.impedance || !model.hasImpedance) {
       this.finalize(key, m);
       return;
     }
@@ -206,7 +261,9 @@ class MiBodyScaleApp extends Homey.App {
     // The scale sometimes re-broadcasts a finished weighing without impedance
     // shortly afterwards; ignore that echo.
     const last = this.lastFinal;
-    if (!m.impedance && last && Date.now() - last.t < REPEAT_WINDOW_MS && Math.abs(last.weight - m.weight) <= 0.2) {
+    // (Only the body composition scale does this; other scales have no impedance at all.)
+    if (m.model === 'xiaomi_bc' && !m.impedance && last
+      && Date.now() - last.t < REPEAT_WINDOW_MS && Math.abs(last.weight - m.weight) <= 0.2) {
       this.log(`Ignoring repeat of ${m.weight} kg without impedance`);
       return;
     }
@@ -301,6 +358,10 @@ class MiBodyScaleApp extends Homey.App {
   async notifyScales(m, person) {
     for (const scale of this.getScales()) {
       if (scale.matchesAddress(m.address)) {
+        // Remember which known model this is (scales added before 1.12 have no model stored).
+        if (!scale.getRecipe && m.model && m.model !== 'learned' && scale.getStoreValue('model') !== m.model) {
+          await scale.setStoreValue('model', m.model).catch(this.error);
+        }
         await scale.showWeighing(m, person ? person.getName() : null).catch(this.error);
       }
     }

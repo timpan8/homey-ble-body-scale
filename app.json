@@ -1,18 +1,47 @@
 {
   "id": "se.local.mibodyscale",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "compatibility": ">=12.2.0",
   "sdk": 3,
   "platforms": [
     "local"
   ],
   "name": {
-    "en": "Mi Body Composition Scale",
-    "sv": "Mi Body Composition Scale"
+    "en": "Body Scale",
+    "sv": "Personvåg"
   },
   "description": {
-    "en": "Reads weight and impedance from a Xiaomi Mi Body Composition Scale over Bluetooth LE.",
-    "sv": "Läser vikt och impedans från en Xiaomi Mi Body Composition Scale via Bluetooth LE."
+    "en": "Weight, body fat, BMI and trends from your Bluetooth bathroom scale – Xiaomi Mi Scale and Mi Body Composition Scale, or almost any scale that broadcasts its weight.",
+    "sv": "Vikt, kroppsfett, BMI och trender från din Bluetooth-personvåg – Xiaomi Mi Scale och Mi Body Composition Scale, eller nästan vilken våg som helst som sänder vikten."
+  },
+  "tags": {
+    "en": [
+      "scale",
+      "bathroom scale",
+      "body scale",
+      "weight",
+      "body fat",
+      "body composition",
+      "bmi",
+      "xiaomi",
+      "mi scale",
+      "mi body composition scale",
+      "bluetooth",
+      "health"
+    ],
+    "sv": [
+      "våg",
+      "personvåg",
+      "badrumsvåg",
+      "vikt",
+      "kroppsfett",
+      "kroppssammansättning",
+      "bmi",
+      "xiaomi",
+      "mi scale",
+      "bluetooth",
+      "hälsa"
+    ]
   },
   "category": [
     "tools"
@@ -2035,8 +2064,8 @@
     {
       "id": "scale",
       "name": {
-        "en": "Scale",
-        "sv": "Våg"
+        "en": "Scale (known model)",
+        "sv": "Våg (känd modell)"
       },
       "class": "sensor",
       "platforms": [
@@ -2078,6 +2107,54 @@
           }
         }
       }
+    },
+    {
+      "id": "generic_scale",
+      "name": {
+        "en": "Generic Bluetooth scale (beta)",
+        "sv": "Generisk Bluetooth-våg (beta)"
+      },
+      "class": "sensor",
+      "platforms": [
+        "local"
+      ],
+      "capabilities": [
+        "measure_weight",
+        "last_person",
+        "last_weighing",
+        "measure_unassigned",
+        "unassigned_latest",
+        "scale_last_seen",
+        "onoff"
+      ],
+      "pair": [
+        {
+          "id": "learn"
+        }
+      ],
+      "capabilitiesOptions": {
+        "measure_weight": {
+          "units": {
+            "en": "kg"
+          },
+          "decimals": 1
+        },
+        "onoff": {
+          "title": {
+            "en": "Bluetooth scanning",
+            "sv": "Bluetooth-skanning"
+          },
+          "insightsTitleTrue": {
+            "en": "Scanning started",
+            "sv": "Skanning startad"
+          },
+          "insightsTitleFalse": {
+            "en": "Scanning stopped",
+            "sv": "Skanning stoppad"
+          }
+        }
+      },
+      "icon": "/drivers/generic_scale/assets/icon.svg"
     },
     {
       "id": "person",

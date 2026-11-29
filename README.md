@@ -1,7 +1,22 @@
-# Mi Body Composition Scale för Homey Pro
+# Personvåg (Body Scale) för Homey Pro
 
-Lyssnar passivt efter Bluetooth-sändningar (service data 0x181B) från Xiaomi Mi Body
-Composition Scale (XMTZC02HM, fungerar även med XMTZC05HM). Ingen parkoppling med vågen.
+Lyssnar passivt efter Bluetooth-sändningar från personvågar. Ingen parkoppling med vågen.
+
+## Vågar
+- **Våg (känd modell)** – känns igen automatiskt:
+  - Xiaomi Mi Body Composition Scale 1 och 2 (XMTZC02HM, XMTZC05HM) – vikt + impedans,
+    full kroppssammansättning.
+  - Xiaomi Mi Smart Scale 1 och 2 (XMTZC01HM, XMTZC04HM) – vikt; kroppsfett uppskattas från BMI.
+- **Generisk Bluetooth-våg (beta)** – för andra vågar som sänder vikten öppet (t.ex. många
+  billiga vågar i QN/Yolanda-familjen). Guiden *lär sig* var vågen lägger vikten: ställ dig på
+  vågen, skriv in vikten som displayen visar, väg dig sedan igen med något i handen och skriv
+  in den nya vikten. Kroppsfett uppskattas från BMI, ålder och kön (Deurenberg, ±4–5 %-enheter).
+  Fungerar inte för vågar som kräver en app-uppkoppling (t.ex. Beurer, Omron) eller som
+  krypterar (Xiaomi S400).
+
+**Lägga till en ny känd modell:** skriv en modul i `lib/scales/` (`{ id, name, hasImpedance,
+matches(ad), parse(ad) }`, se `xiaomi_weight.js`), lägg den i `MODELS` i `lib/scales/index.js`
+och lägg till tester i `test/scales.test.js`.
 
 ## Installera
 ```
@@ -10,12 +25,13 @@ homey login
 homey app validate --level debug
 homey app run --remote     # testkörning på Homey med live-logg
 homey app install          # permanent installation
+npm test                   # enhetstester (node:test)
 ```
 
 ## Kom igång
-1. **Lägg till vågen (en gång):** Lägg till enhet → Mi Body Composition Scale → Våg.
-   Tryck **Sök** och ställ dig på vågen.
-2. **Väg dig**, och **lägg sedan till dig själv:** Lägg till enhet → Mi Body Composition Scale → Person.
+1. **Lägg till vågen (en gång):** Lägg till enhet → Personvåg → Våg (känd modell).
+   Tryck **Sök** och ställ dig på vågen. Annan våg? Välj Generisk Bluetooth-våg (se ovan).
+2. **Väg dig**, och **lägg sedan till dig själv:** Lägg till enhet → Personvåg → Person.
    Fyll i namn, längd, födelsedatum, kön och aktivitetsnivå. Under *Vilken vägning är din?* visas
    de senaste okända vägningarna – välj din (eller ställ dig på vågen medan guiden är öppen så
    dyker den upp). Ingen vägning? Ange ungefärlig vikt.
@@ -48,7 +64,7 @@ basalmetabolism, metabolisk ålder, impedans. Grova uppskattningar – finns all
   (BMI skiljer inte på fett och muskler).
 
 ## Backup och import
-Appinställningar (Mer → Appar → Mi Body Composition Scale → Konfigurera app):
+Appinställningar (Mer → Appar → Personvåg → Konfigurera app):
 - **Backup:** visa historiken som JSON (full backup) eller CSV, kopiera eller ladda ner.
 - **Import:** välj fil eller klistra in. Stöder appens egen backup (JSON/CSV), Zepp Life
   (`BODY*.csv` i Zepp Lifes dataexport),

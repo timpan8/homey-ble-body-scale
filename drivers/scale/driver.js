@@ -1,6 +1,7 @@
 'use strict';
 
 const Homey = require('homey');
+const { getModel } = require('../../lib/scales');
 
 const PAIR_WAIT_MS = 2 * 60 * 1000;
 
@@ -16,8 +17,7 @@ class ScaleDriver extends Homey.Driver {
     };
 
     // Returns at once; the result is pushed to the view with session.emit.
-    session.setHandler('start_search', async () => {
-      this.log('Pairing: searching for the scale');
+    const startSearch = () => {
       cancelWait();
       found = null;
       // consume: false – the weighing is still assigned to a person (or saved as unknown).
@@ -27,22 +27,31 @@ class ScaleDriver extends Homey.Driver {
         .then((m) => {
           if (wait !== current) return null; // replaced meanwhile
           wait = null;
+          // A learned (generic) scale is not a known model – keep looking.
+          if (m.model === 'learned') return startSearch();
           found = m;
           const already = this.getDevices().some((d) => d.matchesAddress(m.address));
-          return session.emit('scale_found', { address: m.address, weight: m.weight, impedance: m.impedance, already });
+          return session.emit('scale_found', {
+            address: m.address, weight: m.weight, impedance: m.impedance, already, model: (getModel(m.model) || {}).name || '',
+          });
         })
         .catch((err) => {
           if (wait !== current) return;
           wait = null;
           session.emit('search_error', err.message || String(err)).catch(() => {});
         });
+    };
+    session.setHandler('start_search', async () => {
+      this.log('Pairing: searching for the scale');
+      startSearch();
       return true;
     });
 
     const deviceDef = () => (found ? {
-      name: 'Mi Body Composition Scale',
+      // Short model name, e.g. "Mi Body Composition Scale" (without the model numbers).
+      name: (getModel(found.model) || { name: 'Mi Body Composition Scale' }).name.replace(/s*(.*)$/, ''),
       data: { id: found.address },
-      store: { address: found.address },
+      store: { address: found.address, model: found.model },
     } : null);
 
     // The view creates the device itself (Homey.createDevice) – no list_devices step.
