@@ -3,7 +3,7 @@
 Lyssnar passivt efter Bluetooth-sändningar från personvågar. Ingen parkoppling med vågen.
 
 ## Vågar
-- **Våg (känd modell)** – känns igen automatiskt:
+- **Xiaomi Mi Scale** – modellen känns igen automatiskt:
   - Xiaomi Mi Body Composition Scale 1 och 2 (XMTZC02HM, XMTZC05HM) – vikt + impedans,
     full kroppssammansättning.
   - Xiaomi Mi Smart Scale 1 och 2 (XMTZC01HM, XMTZC04HM) – vikt; kroppsfett uppskattas från BMI.
@@ -16,7 +16,8 @@ Lyssnar passivt efter Bluetooth-sändningar från personvågar. Ingen parkopplin
 
 **Lägga till en ny känd modell:** skriv en modul i `lib/scales/` (`{ id, name, hasImpedance,
 matches(ad), parse(ad) }`, se `xiaomi_weight.js`), lägg den i `MODELS` i `lib/scales/index.js`
-och lägg till tester i `test/scales.test.js`.
+och lägg till tester i `test/scales.test.js`. Fler Xiaomi-modeller hör till drivrutinen
+"Xiaomi Mi Scale"; ett annat märke bör få en egen drivrutin med märkets namn.
 
 ## Installera
 ```
@@ -29,7 +30,7 @@ npm test                   # enhetstester (node:test)
 ```
 
 ## Kom igång
-1. **Lägg till vågen (en gång):** Lägg till enhet → BLE Body Scale → Våg (känd modell).
+1. **Lägg till vågen (en gång):** Lägg till enhet → BLE Body Scale → Xiaomi Mi Scale.
    Tryck **Sök** och ställ dig på vågen. Annan våg? Välj Generisk Bluetooth-våg (se ovan).
 2. **Väg dig**, och **lägg sedan till dig själv:** Lägg till enhet → BLE Body Scale → Person.
    Fyll i namn, längd, födelsedatum, kön och aktivitetsnivå. Under *Vilken vägning är din?* visas

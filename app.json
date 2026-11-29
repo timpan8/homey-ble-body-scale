@@ -1,6 +1,6 @@
 {
   "id": "io.github.timpan8.blebodyscale",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "compatibility": ">=12.2.0",
   "sdk": 3,
   "platforms": [
@@ -2075,8 +2075,8 @@
     {
       "id": "scale",
       "name": {
-        "en": "Scale (known model)",
-        "sv": "Våg (känd modell)"
+        "en": "Xiaomi Mi Scale",
+        "sv": "Xiaomi Mi Scale"
       },
       "class": "sensor",
       "platforms": [

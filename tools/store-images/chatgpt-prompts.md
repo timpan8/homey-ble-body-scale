@@ -6,7 +6,7 @@ Generera en bild per prompt nedan i ChatGPT och spara dem som PNG i
 | Fil | Används till | Format att be om |
 |---|---|---|
 | `app.png` | Appbilden (blir 1000×700, 500×350, 250×175) | Liggande 3:2 (1536×1024) |
-| `scale.png` | Drivrutin "Våg (känd modell)" (1000×1000, 500×500, 75×75) | Kvadrat (1024×1024) |
+| `scale.png` | Drivrutin "Xiaomi Mi Scale" (1000×1000, 500×500, 75×75) | Kvadrat (1024×1024) |
 | `generic_scale.png` | Drivrutin "Generisk Bluetooth-våg" | Kvadrat (1024×1024) |
 | `person.png` | Drivrutin "Person" | Kvadrat (1024×1024) |
 
@@ -33,7 +33,7 @@ scale in sharp focus, slightly from above. Leave some calm empty space on the ri
 No people, no text, no numbers, no logos, no brand names, no phones or screens.
 ```
 
-## 2. Våg, känd modell (`scale.png`, kvadrat)
+## 2. Xiaomi Mi Scale (`scale.png`, kvadrat)
 
 ```
 Photorealistic studio product photo, square 1:1, pure white background (#FFFFFF), soft natural
