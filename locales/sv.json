@@ -27,7 +27,7 @@
     "activity": "Aktivitetsnivå",
     "add": "Lägg till",
     "need_scale_title": "Lägg till vågen först",
-    "need_scale": "En person kopplas till en våg. Stäng det här fönstret och lägg till vågen först: Lägg till enhet → BLE-personvåg → Våg (känd modell) eller Generisk Bluetooth-våg (beta). Lägg sedan till de personer som använder den.",
+    "need_scale": "En person kopplas till en våg. Stäng det här fönstret och lägg till vågen först: Lägg till enhet → BLE Body Scale → Våg (känd modell) eller Generisk Bluetooth-våg (beta). Lägg sedan till de personer som använder den.",
     "close": "Stäng",
     "which_weighing": "Vikt",
     "which_weighing_hint": "Appen känner igen varje person på den senaste vikten. Välj en nyligen gjord vägning, väg dig nu eller skriv in din vikt.",
