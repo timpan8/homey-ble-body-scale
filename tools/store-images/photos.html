@@ -1,0 +1,125 @@
+<!doctype html><html><body><pre id="log"></pre><script>
+// Loads a photo into ImageData.
+async function load(name) {
+  // fetch + createImageBitmap: Image.decode() can stall in a background browser tab.
+  const blob = await (await fetch('/photos/' + name + '.png?' + Date.now(), { cache: 'no-store' })).blob();
+  const img = await createImageBitmap(blob);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  // Onto white: the ChatGPT PNGs are RGBA with a semi-transparent outer edge, which would turn
+  // into a grey rim when saved as JPEG (transparent → black).
+  // The outer 1 px ring is replaced by the opaque pixel just inside it (keeps e.g. legs that
+  // reach the top edge intact instead of fading them towards white).
+  const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height); const p = d.data; const W = c.width; const H = c.height;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (x > 0 && y > 0 && x < W - 1 && y < H - 1) continue;
+      const ix = Math.min(Math.max(x, 1), W - 2); const iy = Math.min(Math.max(y, 1), H - 2);
+      const i = (y * W + x) * 4; const j = (iy * W + ix) * 4;
+      p[i] = p[j]; p[i + 1] = p[j + 1]; p[i + 2] = p[j + 2]; p[i + 3] = 255;
+    }
+  }
+  g.putImageData(d, 0, 0);
+  return { c, g, d };
+}
+const lum = (p, i) => (p[i] + p[i + 1] + p[i + 2]) / 3;
+const spread = (p, i) => Math.max(p[i], p[i + 1], p[i + 2]) - Math.min(p[i], p[i + 1], p[i + 2]);
+/** Average colour and min/max luminance of a w×h box at (x, y). */
+function box(d, x, y, w, h) {
+  const p = d.data; let r = 0, g = 0, b = 0, n = 0, lo = 255, hi = 0;
+  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+    const i = (yy * d.width + xx) * 4; r += p[i]; g += p[i + 1]; b += p[i + 2]; n++;
+    const l = lum(p, i); lo = Math.min(lo, l); hi = Math.max(hi, l);
+  }
+  return `rgb(${(r / n).toFixed(1)},${(g / n).toFixed(1)},${(b / n).toFixed(1)}) L ${lo.toFixed(0)}–${hi.toFixed(0)}`;
+}
+window.load = load; window.box = box;
+// Makes the background pure white: pixels connected to the image border that are near-white
+// and neutral become #FFFFFF; a thin band just below that is lifted smoothly so contact shadows
+// keep a soft edge. Everything at or below LOW (product, shadows) is left untouched.
+function whiten(d, { LOW = 242, HIGH = 248, MAXSPREAD = 8 } = {}) {
+  const p = d.data; const W = d.width; const H = d.height;
+  const seen = new Uint8Array(W * H); const stack = [];
+  const ok = (k) => { const i = k * 4; return lum(p, i) > LOW && spread(p, i) <= MAXSPREAD; };
+  for (let x = 0; x < W; x++) { stack.push(x, (H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { stack.push(y * W, y * W + W - 1); }
+  let white = 0; let lifted = 0;
+  while (stack.length) {
+    const k = stack.pop();
+    if (seen[k] || !ok(k)) continue;
+    seen[k] = 1;
+    const i = k * 4; const L = lum(p, i);
+    if (L >= HIGH) { if (p[i] !== 255 || p[i + 1] !== 255 || p[i + 2] !== 255) white++; p[i] = p[i + 1] = p[i + 2] = 255; } else {
+      const t = (L - LOW) / (HIGH - LOW); // 0..1 across the band
+      for (let c = 0; c < 3; c++) p[i + c] = Math.round(p[i + c] + (255 - p[i + c]) * t);
+      lifted++;
+    }
+    const x = k % W; const y = (k - x) / W;
+    if (x > 0) stack.push(k - 1); if (x < W - 1) stack.push(k + 1);
+    if (y > 0) stack.push(k - W); if (y < H - 1) stack.push(k + W);
+  }
+  return { white, lifted };
+}
+
+/**
+ * Copy of canvas c with its edge pixels repeated P px outwards on every side. Without this,
+ * smoothing at the borders blends in transparent pixels from outside the image, which become
+ * a dark rim when the result is saved as JPEG.
+ */
+function padEdges(c, P) {
+  const W = c.width; const H = c.height;
+  const n = document.createElement('canvas'); n.width = W + 2 * P; n.height = H + 2 * P;
+  const g = n.getContext('2d'); g.imageSmoothingEnabled = false;
+  g.drawImage(c, P, P);
+  g.drawImage(c, 0, 0, 1, H, 0, P, P, H);                 // left column
+  g.drawImage(c, W - 1, 0, 1, H, W + P, P, P, H);         // right column
+  g.drawImage(n, 0, P, W + 2 * P, 1, 0, 0, W + 2 * P, P); // top row (incl. corners)
+  g.drawImage(n, 0, P + H - 1, W + 2 * P, 1, 0, P + H, W + 2 * P, P); // bottom row
+  return n;
+}
+
+/** High-quality downscale of a source rect by halving steps, returns a canvas w×h. */
+function scaleTo(src, sx, sy, sw, sh, w, h) {
+  const P = 64;
+  let c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  c.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+  c = padEdges(c, P);
+  let px = P; let py = P; let iw = sw; let ih = sh; // where the image sits inside the padded canvas
+  while (iw / 2 >= w) {
+    const n = document.createElement('canvas'); n.width = Math.round(c.width / 2); n.height = Math.round(c.height / 2);
+    const g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height);
+    const fx = n.width / c.width; const fy = n.height / c.height;
+    px *= fx; iw *= fx; py *= fy; ih *= fy; c = n;
+  }
+  const o = document.createElement('canvas'); o.width = w; o.height = h;
+  const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, px, py, iw, ih, 0, 0, w, h);
+  return o;
+}
+
+async function save(canvas, rel) {
+  // PNG (lossless) keeps white backgrounds exactly #FFFFFF; JPEG for the photographic app image.
+  const type = rel.endsWith('.png') ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise((r) => canvas.toBlob(r, type, 0.92));
+  const res = await fetch('/save?path=' + encodeURIComponent(rel), { method: 'POST', body: blob });
+  return rel + ' ' + canvas.width + 'x' + canvas.height + ' ' + (await res.text());
+}
+
+const SQUARE = [['small', 75, 75], ['large', 500, 500], ['xlarge', 1000, 1000]];
+const WIDE = [['small', 250, 175], ['large', 500, 350], ['xlarge', 1000, 700]];
+
+async function run() {
+  const log = [];
+  // App image: lifestyle photo, centre crop to 10:7, no background change.
+  { const { c } = await load('app'); const sh = c.height; const sw = Math.round(sh * 10 / 7); const sx = Math.round((c.width - sw) / 2);
+    for (const [size, w, h] of WIDE) log.push(await save(scaleTo(c, sx, 0, sw, sh, w, h), 'assets/images/' + size + '.jpg')); }
+  for (const name of ['scale', 'generic_scale', 'person']) {
+    const { c, g, d } = await load(name);
+    const r = whiten(d); g.putImageData(d, 0, 0);
+    log.push(name + ': ' + r.white + ' px made white, ' + r.lifted + ' px lifted in the edge band');
+    for (const [size, w, h] of SQUARE) log.push(await save(scaleTo(c, 0, 0, c.width, c.height, w, h), 'drivers/' + name + '/assets/images/' + size + '.png'));
+  }
+  return log.join(String.fromCharCode(10));
+}
+window.whiten = whiten; window.run = run;
+
+</script></body></html>

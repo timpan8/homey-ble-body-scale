@@ -1,0 +1,6 @@
+{
+  "1.12.0": {
+    "en": "Support for more scales: Mi Smart Scale and a generic mode that learns almost any Bluetooth scale. Scanning can be paused at night or switched by Flows. Impedance helps tell apart persons of similar weight.",
+    "sv": "Stöd för fler vågar: Mi Smart Scale och ett generiskt läge som lär sig nästan vilken Bluetooth-våg som helst. Skanningen kan pausas nattetid eller styras med flows. Impedansen hjälper till att skilja på personer som väger nästan lika."
+  }
+}

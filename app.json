@@ -11,8 +11,8 @@
     "sv": "BLE-personvåg"
   },
   "description": {
-    "en": "Weight, body fat, BMI and trends from your Bluetooth bathroom scale – Xiaomi Mi Scale and Mi Body Composition Scale, or almost any scale that broadcasts its weight.",
-    "sv": "Vikt, kroppsfett, BMI och trender från din Bluetooth-personvåg – Xiaomi Mi Scale och Mi Body Composition Scale, eller nästan vilken våg som helst som sänder vikten."
+    "en": "Weight, body fat and trends from your Bluetooth bathroom scale",
+    "sv": "Vikt, kroppsfett och trender från din Bluetooth-personvåg"
   },
   "tags": {
     "en": [
@@ -51,13 +51,19 @@
   ],
   "brandColor": "#FF6700",
   "images": {
-    "small": "/assets/images/small.png",
-    "large": "/assets/images/large.png",
-    "xlarge": "/assets/images/xlarge.png"
+    "small": "/assets/images/small.jpg",
+    "large": "/assets/images/large.jpg",
+    "xlarge": "/assets/images/xlarge.jpg"
   },
   "author": {
     "name": "Tim"
   },
+  "source": "https://github.com/timpan8/homey-ble-body-scale",
+  "homepage": "https://github.com/timpan8/homey-ble-body-scale",
+  "bugs": {
+    "url": "https://github.com/timpan8/homey-ble-body-scale/issues"
+  },
+  "support": "https://github.com/timpan8/homey-ble-body-scale/issues",
   "capabilities": {
     "last_weighing": {
       "type": "string",
@@ -91,7 +97,7 @@
       "type": "number",
       "title": {
         "en": "Target body fat",
-        "sv": "Mål kroppsfett"
+        "sv": "Mål för kroppsfett"
       },
       "units": {
         "en": "%",
@@ -130,7 +136,7 @@
       "type": "string",
       "title": {
         "en": "Scale last heard",
-        "sv": "Vågen senast hörd"
+        "sv": "Senaste kontakt med vågen"
       },
       "getable": true,
       "setable": false,
@@ -328,7 +334,7 @@
       "type": "number",
       "title": {
         "en": "Body fat left to target",
-        "sv": "Fett kvar till mål"
+        "sv": "Kroppsfett kvar till mål"
       },
       "units": {
         "en": "%-points",
@@ -379,7 +385,7 @@
       "type": "number",
       "title": {
         "en": "Body water",
-        "sv": "Vätska"
+        "sv": "Kroppsvätska"
       },
       "units": {
         "en": "%",
@@ -443,7 +449,7 @@
       "type": "number",
       "title": {
         "en": "Basal metabolism",
-        "sv": "Basalmetabolism"
+        "sv": "Basalomsättning"
       },
       "units": {
         "en": "kcal",
@@ -659,7 +665,7 @@
       "type": "number",
       "title": {
         "en": "Body fat left to target",
-        "sv": "Fett kvar till mål"
+        "sv": "Kroppsfett kvar till mål"
       },
       "units": {
         "en": "%-points",
@@ -710,7 +716,7 @@
       "type": "number",
       "title": {
         "en": "Body water",
-        "sv": "Vätska"
+        "sv": "Kroppsvätska"
       },
       "units": {
         "en": "%",
@@ -774,7 +780,7 @@
       "type": "number",
       "title": {
         "en": "Basal metabolism",
-        "sv": "Basalmetabolism"
+        "sv": "Basalomsättning"
       },
       "units": {
         "en": "kcal",
@@ -844,8 +850,8 @@
           "sv": "Ny vägning"
         },
         "hint": {
-          "en": "Body values are 0 if the scale did not measure impedance (e.g. socks on).",
-          "sv": "Kroppsvärden är 0 om vågen inte mätte impedans (t.ex. med strumpor)."
+          "en": "Body values are 0 if the scale could not measure impedance (e.g. when wearing socks).",
+          "sv": "Kroppsvärdena blir 0 om vågen inte kunde mäta impedansen (t.ex. om du hade strumpor på dig)."
         },
         "args": [
           {
@@ -932,7 +938,7 @@
             "type": "number",
             "title": {
               "en": "Body water (%)",
-              "sv": "Vätska (%)"
+              "sv": "Kroppsvätska (%)"
             },
             "example": 57.1
           },
@@ -977,7 +983,7 @@
             "type": "number",
             "title": {
               "en": "Basal metabolism (kcal)",
-              "sv": "Basalmetabolism (kcal)"
+              "sv": "Basalomsättning (kcal)"
             },
             "example": 1700
           },
@@ -1291,8 +1297,8 @@
           "sv": "Ny lägsta/högsta vikt"
         },
         "titleFormatted": {
-          "en": "New [[type]] weight for the last [[period]]",
-          "sv": "Ny [[type]] vikt för de senaste [[period]]"
+          "en": "New [[type]] weight in the last [[period]]",
+          "sv": "Ny [[type]] vikt de senaste [[period]]"
         },
         "args": [
           {
@@ -1451,15 +1457,15 @@
         "id": "scale_silent",
         "title": {
           "en": "Scale not heard for a number of days",
-          "sv": "Vågen har inte hörts på ett antal dagar"
+          "sv": "Vågen har inte hörts av på ett antal dagar"
         },
         "titleFormatted": {
           "en": "Scale not heard for [[days]] days",
-          "sv": "Vågen har inte hörts på [[days]] dagar"
+          "sv": "Vågen har inte hörts av på [[days]] dagar"
         },
         "hint": {
           "en": "The scale reports no battery level; long silence usually means empty batteries.",
-          "sv": "Vågen rapporterar ingen batterinivå; lång tystnad betyder oftast slut på batteri."
+          "sv": "Vågen rapporterar ingen batterinivå; lång tystnad betyder oftast att batterierna är slut."
         },
         "args": [
           {
@@ -1484,7 +1490,7 @@
             "type": "number",
             "title": {
               "en": "Days silent",
-              "sv": "Dagar tyst"
+              "sv": "Dagar utan kontakt"
             },
             "example": 7
           }
@@ -1548,7 +1554,7 @@
           "sv": "Vägningen visar [[range]]"
         },
         "hint": {
-          "en": "Fires at every weighing outside the BMI limits in the person's settings (default 18.5–25), even when the weight alarm is off. Not for persons under 18.",
+          "en": "Fires at every weighing outside the BMI limits in the person's settings (default 18.5–25), even when the weight alarm is off. Not for people under 18.",
           "sv": "Körs vid varje vägning utanför BMI-gränserna i personens inställningar (standard 18,5–25), även när viktlarmet är av. Inte för personer under 18 år."
         },
         "args": [
@@ -1783,7 +1789,7 @@
         },
         "hint": {
           "en": "Assigns the latest weighing that did not match anyone to this person.",
-          "sv": "Ger den senaste vägningen som inte matchade någon till den här personen."
+          "sv": "Tilldelar den här personen den senaste vägningen som inte matchade någon."
         },
         "args": [
           {
@@ -1797,11 +1803,11 @@
         "id": "set_target_weight",
         "title": {
           "en": "Set target weight",
-          "sv": "Sätt målvikt"
+          "sv": "Ställ in målvikt"
         },
         "titleFormatted": {
           "en": "Set target weight to [[weight]] kg",
-          "sv": "Sätt målvikt till [[weight]] kg"
+          "sv": "Ställ in målvikt till [[weight]] kg"
         },
         "hint": {
           "en": "0 removes the target.",
@@ -1834,11 +1840,11 @@
         "id": "set_target_fat",
         "title": {
           "en": "Set body fat target",
-          "sv": "Sätt mål för kroppsfett"
+          "sv": "Ställ in mål för kroppsfett"
         },
         "titleFormatted": {
           "en": "Set body fat target to [[fat]] %",
-          "sv": "Sätt mål för kroppsfett till [[fat]] %"
+          "sv": "Ställ in mål för kroppsfett till [[fat]] %"
         },
         "hint": {
           "en": "0 removes the target.",
@@ -1937,7 +1943,7 @@
             "type": "number",
             "title": {
               "en": "Average (kg)",
-              "sv": "Medel (kg)"
+              "sv": "Medelvärde (kg)"
             },
             "example": 80.1
           },
@@ -2009,7 +2015,7 @@
         },
         "hint": {
           "en": "Gives the whole history as a text token, e.g. to send by e-mail or to a webhook as a backup.",
-          "sv": "Ger hela historiken som en text-token, t.ex. för att mejla den eller skicka till en webhook som backup."
+          "sv": "Ger hela historiken som en texttoken, t.ex. för att mejla den eller skicka den till en webhook som säkerhetskopia."
         },
         "args": [
           {
@@ -2029,7 +2035,7 @@
                 "id": "json",
                 "label": {
                   "en": "JSON (full backup)",
-                  "sv": "JSON (full backup)"
+                  "sv": "JSON (fullständig säkerhetskopia)"
                 }
               },
               {
@@ -2093,7 +2099,8 @@
       "capabilitiesOptions": {
         "measure_weight": {
           "units": {
-            "en": "kg"
+            "en": "kg",
+            "sv": "kg"
           },
           "decimals": 1
         },
@@ -2148,7 +2155,8 @@
       "capabilitiesOptions": {
         "measure_weight": {
           "units": {
-            "en": "kg"
+            "en": "kg",
+            "sv": "kg"
           },
           "decimals": 1
         },
@@ -2225,7 +2233,7 @@
           "id": "birthdate",
           "type": "text",
           "label": {
-            "en": "Birth date (YYYY-MM-DD)",
+            "en": "Date of birth (YYYY-MM-DD)",
             "sv": "Födelsedatum (ÅÅÅÅ-MM-DD)"
           },
           "value": "1985-01-01"
@@ -2279,7 +2287,7 @@
               "id": "light",
               "label": {
                 "en": "Light – some exercise",
-                "sv": "Lätt – lite träning"
+                "sv": "Lätt – viss träning"
               }
             },
             {
@@ -2329,7 +2337,7 @@
           "type": "number",
           "label": {
             "en": "Target body fat (0 = none)",
-            "sv": "Mål kroppsfett (0 = inget)"
+            "sv": "Mål för kroppsfett (0 = inget)"
           },
           "value": 0,
           "min": 0,
@@ -2404,7 +2412,7 @@
           "value": "standard",
           "hint": {
             "en": "Weight is always shown; target values appear when a target is set. All values are always available as flow tokens. Note: hiding a value deletes its Insights history.",
-            "sv": "Vikt visas alltid; målvärden visas när ett mål är satt. Alla värden finns alltid som tokens i flows. Obs: att dölja ett värde raderar dess historik i Insights."
+            "sv": "Vikten visas alltid; målvärden visas när ett mål har angetts. Alla värden finns alltid som tokens i flows. Obs! Om du döljer ett värde raderas dess historik i Insights."
           },
           "values": [
             {
@@ -2435,7 +2443,7 @@
           "id": "custom_values",
           "label": {
             "en": "Custom values (used when \"Custom\" is chosen above)",
-            "sv": "Anpassade värden (gäller när \"Anpassat\" är valt ovan)"
+            "sv": "Anpassade värden (gäller när ”Anpassat” är valt ovan)"
           },
           "children": [
             {
@@ -2542,7 +2550,7 @@
               "type": "checkbox",
               "label": {
                 "en": "Body water",
-                "sv": "Vätska"
+                "sv": "Kroppsvätska"
               },
               "value": false
             },
@@ -2578,7 +2586,7 @@
               "type": "checkbox",
               "label": {
                 "en": "Basal metabolism",
-                "sv": "Basalmetabolism"
+                "sv": "Basalomsättning"
               },
               "value": false
             },
@@ -2630,7 +2638,8 @@
         },
         "measure_weight": {
           "units": {
-            "en": "kg"
+            "en": "kg",
+            "sv": "kg"
           },
           "decimals": 1
         }
