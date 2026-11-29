@@ -116,3 +116,6 @@ Villkor: **Har (inte) vägt sig idag**, **Har (inte) vägt sig de senaste [X] ti
 
 ## Tack
 Personikonerna kommer från [Health Icons](https://healthicons.org) (CC0 1.0), se `drivers/person/assets/icons/LICENSES.md`.
+
+## Licens
+MIT – se [LICENSE](LICENSE). Personikonerna har egen licens (CC0), se `drivers/person/assets/icons/LICENSES.md`.
