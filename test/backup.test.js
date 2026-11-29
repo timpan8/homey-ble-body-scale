@@ -15,7 +15,7 @@ const history = [
 test('round-trip via JSON', () => {
   const json = toJSON({ name: 'Test' }, history);
   const data = JSON.parse(json);
-  assert.equal(data.app, 'se.local.mibodyscale');
+  assert.equal(data.app, 'io.github.timpan8.blebodyscale');
   assert.deepEqual(data.person, { name: 'Test' });
   assert.deepEqual(parseImport(json), history);
   // a time zone must not change ISO strings with Z
@@ -134,4 +134,15 @@ test('mergeHistory skips entries within a minute of an existing one and caps', (
   assert.equal(capped.history.length, 3);
   assert.equal(capped.history[2].t, Date.UTC(2026, 0, 6, 7));
   assert.equal(history.length, 3); // input not mutated
+});
+
+test('imports a backup exported by the app before the id change (se.local.mibodyscale)', () => {
+  const old = JSON.stringify({
+    app: 'se.local.mibodyscale', format: 1, exported: '2026-11-01T10:00:00.000Z', person: { name: 'Tim' },
+    history: [{ time: '2026-10-30T06:30:00.000Z', weight: 72.4, impedance: 510, body_fat: 18.2 }],
+  });
+  const entries = parseImport(old);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].w, 72.4);
+  assert.equal(entries[0].imp, 510);
 });
