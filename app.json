@@ -50,6 +50,11 @@
     "homey:wireless:ble"
   ],
   "brandColor": "#FF6700",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
   "author": {
     "name": "Tim"
   },
@@ -2109,7 +2114,12 @@
       },
       "connectivity": [
         "ble"
-      ]
+      ],
+      "images": {
+        "small": "/drivers/scale/assets/images/small.png",
+        "large": "/drivers/scale/assets/images/large.png",
+        "xlarge": "/drivers/scale/assets/images/xlarge.png"
+      }
     },
     {
       "id": "generic_scale",
@@ -2160,7 +2170,12 @@
       "icon": "/drivers/generic_scale/assets/icon.svg",
       "connectivity": [
         "ble"
-      ]
+      ],
+      "images": {
+        "small": "/drivers/generic_scale/assets/images/small.png",
+        "large": "/drivers/generic_scale/assets/images/large.png",
+        "xlarge": "/drivers/generic_scale/assets/images/xlarge.png"
+      }
     },
     {
       "id": "person",
@@ -2619,6 +2634,11 @@
           },
           "decimals": 1
         }
+      },
+      "images": {
+        "small": "/drivers/person/assets/images/small.png",
+        "large": "/drivers/person/assets/images/large.png",
+        "xlarge": "/drivers/person/assets/images/xlarge.png"
       }
     }
   ],
