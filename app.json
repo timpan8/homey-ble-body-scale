@@ -7,8 +7,8 @@
     "local"
   ],
   "name": {
-    "en": "Body Scale",
-    "sv": "Personvåg"
+    "en": "BLE Body Scale",
+    "sv": "BLE-personvåg"
   },
   "description": {
     "en": "Weight, body fat, BMI and trends from your Bluetooth bathroom scale – Xiaomi Mi Scale and Mi Body Composition Scale, or almost any scale that broadcasts its weight.",
@@ -2106,7 +2106,10 @@
             "sv": "Skanning stoppad"
           }
         }
-      }
+      },
+      "connectivity": [
+        "ble"
+      ]
     },
     {
       "id": "generic_scale",
@@ -2154,7 +2157,10 @@
           }
         }
       },
-      "icon": "/drivers/generic_scale/assets/icon.svg"
+      "icon": "/drivers/generic_scale/assets/icon.svg",
+      "connectivity": [
+        "ble"
+      ]
     },
     {
       "id": "person",

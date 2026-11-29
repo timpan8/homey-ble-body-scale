@@ -1,4 +1,4 @@
-# Personvåg (Body Scale) för Homey Pro
+# BLE-personvåg (BLE Body Scale) för Homey Pro
 
 Lyssnar passivt efter Bluetooth-sändningar från personvågar. Ingen parkoppling med vågen.
 
@@ -29,9 +29,9 @@ npm test                   # enhetstester (node:test)
 ```
 
 ## Kom igång
-1. **Lägg till vågen (en gång):** Lägg till enhet → Personvåg → Våg (känd modell).
+1. **Lägg till vågen (en gång):** Lägg till enhet → BLE-personvåg → Våg (känd modell).
    Tryck **Sök** och ställ dig på vågen. Annan våg? Välj Generisk Bluetooth-våg (se ovan).
-2. **Väg dig**, och **lägg sedan till dig själv:** Lägg till enhet → Personvåg → Person.
+2. **Väg dig**, och **lägg sedan till dig själv:** Lägg till enhet → BLE-personvåg → Person.
    Fyll i namn, längd, födelsedatum, kön och aktivitetsnivå. Under *Vilken vägning är din?* visas
    de senaste okända vägningarna – välj din (eller ställ dig på vågen medan guiden är öppen så
    dyker den upp). Ingen vägning? Ange ungefärlig vikt.
@@ -64,7 +64,7 @@ basalmetabolism, metabolisk ålder, impedans. Grova uppskattningar – finns all
   (BMI skiljer inte på fett och muskler).
 
 ## Backup och import
-Appinställningar (Mer → Appar → Personvåg → Konfigurera app):
+Appinställningar (Mer → Appar → BLE-personvåg → Konfigurera app):
 - **Backup:** visa historiken som JSON (full backup) eller CSV, kopiera eller ladda ner.
 - **Import:** välj fil eller klistra in. Stöder appens egen backup (JSON/CSV), Zepp Life
   (`BODY*.csv` i Zepp Lifes dataexport),
